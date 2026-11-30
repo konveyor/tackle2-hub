@@ -29,11 +29,18 @@ var (
 )
 
 const (
+	// LastId is the upper bound (exclusive) of the id range for seeded
+	// resources. Those with a lower id are seeded - by the hub or declared
+	// by CR - and reconciled on startup: any no longer wanted is deleted.
+	// The pk sequence begins here so that resources created using the API
+	// are assigned a higher id and never reconciled. The API rejects
+	// mutating a resource with a (reserved) lower id.
 	LastId = 1000
-	// FirstCrId is the lower bound (inclusive) of the id range
-	// reserved for service accounts defined by CR. Ids below this
-	// are reserved for those seeded by the hub.
-	FirstCrId = 100
+	// FirstSaResourceId is the lower bound (inclusive) of the id range
+	// for service accounts declared by CR. Ids below this are for those
+	// seeded by the hub. Applies only to service accounts: they are the
+	// only resource seeded by both the hub and by CR.
+	FirstSaResourceId = 100
 )
 
 func init() {
@@ -670,7 +677,7 @@ func (d *Tenant) getSaResources() (found []seed.ServiceAccount, err error) {
 			seed.ServiceAccount{
 				ID:          m.Spec.ID,
 				Description: m.Spec.Description,
-				Name:        m.Spec.Name,
+				Name:        m.Name,
 				Roles:       m.Spec.Roles,
 			})
 	}
@@ -696,7 +703,7 @@ func (d *Tenant) mergeSaResources(seeded, defined []seed.ServiceAccount) (merged
 		switch {
 		case sa.Name == "":
 			reason = "name not specified"
-		case sa.ID < FirstCrId || sa.ID >= LastId:
+		case sa.ID < FirstSaResourceId || sa.ID >= LastId:
 			reason = "id not within the reserved range"
 		case idUsed[sa.ID]:
 			reason = "id already in use"

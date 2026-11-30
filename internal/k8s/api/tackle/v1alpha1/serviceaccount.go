@@ -29,16 +29,17 @@ type ServiceAccountSpec struct {
 	// +kubebuilder:validation:Maximum=999
 	// +kubebuilder:validation:Minimum=100
 	ID uint `json:"id"`
-	// Name is the service account name (eg: "discovery.service").
-	// This is used as the natural key for reconciliation.
-	// +kubebuilder:validation:MinLength=1
-	Name string `json:"name"`
 	// Description of the service account.
 	// +optional
 	Description string `json:"description,omitempty"`
 	// Roles are the names of the roles granted to the service account.
 	// +optional
 	Roles []string `json:"roles,omitempty"`
+	// TokenSecret is the name of the Secret created (in the hub namespace)
+	// to contain a generated API key token. The token is stored using the
+	// TOKEN key. When not specified, neither a token nor a Secret is generated.
+	// +optional
+	TokenSecret string `json:"tokenSecret,omitempty"`
 }
 
 // ServiceAccountStatus defines the observed state of ServiceAccount.
@@ -46,11 +47,18 @@ type ServiceAccountStatus struct {
 	// The most recent generation observed by the controller.
 	// +optional
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
+	// TokenID is the id of the generated token.
+	// +optional
+	TokenID uint `json:"tokenId,omitempty"`
+	// TokenSecret is the name of the generated Secret.
+	// +optional
+	TokenSecret string `json:"tokenSecret,omitempty"`
 	// Resource conditions.
 	Conditions []meta.Condition `json:"conditions,omitempty"`
 }
 
 // ServiceAccount defines a (hub) service account.
+// The resource name is the service account name (eg: "discovery.service").
 // +genclient
 // +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
 // +k8s:openapi-gen=true
