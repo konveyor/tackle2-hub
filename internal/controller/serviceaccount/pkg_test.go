@@ -114,18 +114,6 @@ func TestResolve(t *testing.T) {
 	g.Expect(err).To(BeNil())
 	g.Expect(m).To(BeNil())
 
-	// Discarded: id below the range reserved for CR declared.
-	other = cr(auth.FirstSaResourceId-1, "too.low")
-	m, err = r.resolve(other)
-	g.Expect(err).To(BeNil())
-	g.Expect(m).To(BeNil())
-
-	// Discarded: id at/above the range reserved for CR declared.
-	other = cr(auth.LastId, "too.high")
-	m, err = r.resolve(other)
-	g.Expect(err).To(BeNil())
-	g.Expect(m).To(BeNil())
-
 	// Discarded: name owned by a hub seeded service account.
 	other = cr(200, "task.addon")
 	m, err = r.resolve(other)

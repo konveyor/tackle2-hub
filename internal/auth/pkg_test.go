@@ -5019,13 +5019,6 @@ func TestMergeSaResources(t *testing.T) {
 	// Seeded is not mutated by the merge.
 	g.Expect(seeded).To(HaveLen(2))
 
-	// Discarded: id below the reserved range.
-	defined = []seed.ServiceAccount{
-		{ID: 99, Name: "too.low"},
-	}
-	merged = d.mergeSaResources(seeded, defined)
-	g.Expect(merged).To(HaveLen(2))
-
 	// Discarded: id at/above LastId would never be pruned.
 	defined = []seed.ServiceAccount{
 		{ID: LastId, Name: "too.high"},

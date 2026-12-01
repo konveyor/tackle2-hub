@@ -35,12 +35,6 @@ const (
 	Kind = "ServiceAccount"
 )
 
-// Secret labels.
-const (
-	AppLabel  = "app"
-	RoleLabel = "role"
-)
-
 var (
 	Log      = logr2.WithName(Name)
 	Settings = &settings.Settings
@@ -229,10 +223,21 @@ func (r *Reconciler) changed(p *ServiceAccount) (err error) {
 
 // deleted a serviceAccount has been deleted.
 // The (CR) object is gone so the service account is matched by name.
-// Service accounts outside of the range reserved for those declared
-// by CR are not deleted. Without this, a CR named for a service
-// account seeded by the hub would delete it (and its tokens) on removal.
+// Those protected (seeded by the hub) are never deleted: the CR being
+// deleted did not create them. Without this, a CR named for one seeded
+// by the hub would delete it (and cascade its tokens) when removed.
 func (r *Reconciler) deleted(name string) (err error) {
+	protected, err := r.protected(name)
+	if err != nil {
+		return
+	}
+	if protected {
+		Log.Info(
+			"WARNING: service account protected (hub seeded). not deleted.",
+			"name",
+			name)
+		return
+	}
 	m := &model.ServiceAccount{}
 	err = r.DB.First(m, "Name = ?", name).Error
 	if err != nil {
@@ -241,15 +246,6 @@ func (r *Reconciler) deleted(name string) (err error) {
 		} else {
 			err = liberr.Wrap(err)
 		}
-		return
-	}
-	if !r.ranged(m.ID) {
-		Log.Info(
-			"WARNING: service account not declared by CR. not deleted.",
-			"name",
-			name,
-			"id",
-			m.ID)
 		return
 	}
 	err = r.DB.Delete(m).Error
@@ -267,23 +263,27 @@ func (r *Reconciler) deleted(name string) (err error) {
 	return
 }
 
-// ranged returns true when the id is within the range reserved
-// for service accounts declared by CR.
-func (r *Reconciler) ranged(id uint) (b bool) {
-	b = id >= auth.FirstSaResourceId && id < auth.LastId
+// protected returns true when the service account is seeded by the hub.
+func (r *Reconciler) protected(name string) (b bool, err error) {
+	list, err := auth.Domain().ProtectedServiceAccounts()
+	if err != nil {
+		return
+	}
+	for i := range list {
+		if list[i].Name == name {
+			b = true
+			break
+		}
+	}
 	return
 }
 
 // resolve returns the (model) service account declared by the CR.
 // The service account is created as needed. Returns nil when the id
-// is not within the range reserved for service accounts declared by
-// CR or when the id or name is already in use by another.
+// or name is already in use by another. The id range is enforced by
+// the CRD and not re-validated here.
 func (r *Reconciler) resolve(p *ServiceAccount) (m *model.ServiceAccount, err error) {
 	spec := &p.Spec
-	if !r.ranged(spec.ID) {
-		r.discarded(p, "id not within the reserved range")
-		return
-	}
 	found := &model.ServiceAccount{}
 	err = r.DB.First(found, spec.ID).Error
 	switch {
@@ -436,10 +436,6 @@ func (r *Reconciler) grant(p *ServiceAccount) (err error) {
 		ObjectMeta: v1.ObjectMeta{
 			Namespace: Settings.Namespace,
 			Name:      p.Spec.TokenSecret,
-			Labels: map[string]string{
-				AppLabel:  "tackle",
-				RoleLabel: "serviceaccount",
-			},
 			OwnerReferences: []v1.OwnerReference{
 				{
 					APIVersion: crd.SchemeGroupVersion.String(),

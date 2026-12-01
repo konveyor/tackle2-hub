@@ -30,17 +30,8 @@ var (
 
 const (
 	// LastId is the upper bound (exclusive) of the id range for seeded
-	// resources. Those with a lower id are seeded - by the hub or declared
-	// by CR - and reconciled on startup: any no longer wanted is deleted.
-	// The pk sequence begins here so that resources created using the API
-	// are assigned a higher id and never reconciled. The API rejects
-	// mutating a resource with a (reserved) lower id.
+	// resources.
 	LastId = 1000
-	// FirstSaResourceId is the lower bound (inclusive) of the id range
-	// for service accounts declared by CR. Ids below this are for those
-	// seeded by the hub. Applies only to service accounts: they are the
-	// only resource seeded by both the hub and by CR.
-	FirstSaResourceId = 100
 )
 
 func init() {
@@ -108,6 +99,23 @@ func (d *Tenant) Scopes() (scopes []string) {
 // HasScope returns true when the domain has the scope.
 func (d *Tenant) HasScope(scope string) (found bool) {
 	_, found = d.scopeByName[scope]
+	return
+}
+
+// ProtectedServiceAccounts returns the service accounts seeded by the hub.
+// These are defined by (embedded) serviceaccounts.yaml and are referenced
+// by name within the hub. They are protected: they may not be declared or
+// deleted by CR.
+func (d *Tenant) ProtectedServiceAccounts() (list []seed.ServiceAccount, err error) {
+	b, err := fs.ReadFile(seedDir, "serviceaccounts.yaml")
+	if err != nil {
+		err = liberr.Wrap(err)
+		return
+	}
+	err = yaml.Unmarshal(b, &list)
+	if err != nil {
+		err = liberr.Wrap(err)
+	}
 	return
 }
 
@@ -455,15 +463,7 @@ func (d *Tenant) readUsers() (users []seed.User, err error) {
 
 // readServiceAccounts reads service account definitions from serviceaccounts.yaml.
 func (d *Tenant) readServiceAccounts() (list []seed.ServiceAccount, err error) {
-	b, err := fs.ReadFile(seedDir, "serviceaccounts.yaml")
-	if err != nil {
-		err = liberr.Wrap(err)
-		return
-	}
-	err = yaml.Unmarshal(b, &list)
-	if err != nil {
-		err = liberr.Wrap(err)
-	}
+	list, err = d.ProtectedServiceAccounts()
 	return
 }
 
@@ -703,7 +703,7 @@ func (d *Tenant) mergeSaResources(seeded, defined []seed.ServiceAccount) (merged
 		switch {
 		case sa.Name == "":
 			reason = "name not specified"
-		case sa.ID < FirstSaResourceId || sa.ID >= LastId:
+		case sa.ID >= LastId:
 			reason = "id not within the reserved range"
 		case idUsed[sa.ID]:
 			reason = "id already in use"
