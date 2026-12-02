@@ -115,11 +115,15 @@ func (r Reconciler) Reconcile(ctx context.Context, request reconcile.Request) (r
 	}
 	reported := serviceAccount.Status
 	// Changed.
-	if !serviceAccount.Reconciled() {
-		err = r.changed(serviceAccount)
-		if err != nil {
-			return
-		}
+	// Reconciled on every pass (not gated by generation) so that a
+	// declaration rejected on an earlier pass is rejected again. The
+	// generation is observed (and recorded) even when rejected, so
+	// gating here would report ready on the next pass. The reconcile
+	// is idempotent; it converges because the status is only updated
+	// when changed.
+	err = r.changed(serviceAccount)
+	if err != nil {
+		return
 	}
 	// Token.
 	// Reconciled on every pass (not gated by generation) so that a

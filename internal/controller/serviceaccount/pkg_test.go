@@ -15,6 +15,7 @@ import (
 	meta "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	k8s "sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 )
 
 // setup returns a reconciler with a seeded domain and test database.
@@ -244,6 +245,46 @@ func TestReadyReportsRejection(t *testing.T) {
 	g.Expect(ready.Status).To(Equal(meta.ConditionFalse))
 	g.Expect(ready.Reason).To(Equal(crd.ValidationError))
 	g.Expect(ready.Message).To(ContainSubstring("name already in use"))
+
+}
+
+// TestReconcileRejectedTwice tests that a rejected CR remains not
+// ready on subsequent passes. The first pass records the generation
+// as observed, so a pass that validated only on generation change
+// would report ready with the declaration still in conflict.
+func TestReconcileRejectedTwice(t *testing.T) {
+	r, g := setup(t)
+
+	// The name is owned by a hub seeded service account.
+	p := cr(100, "task.addon")
+	p.Generation = 1
+	err := r.Client.Create(context.TODO(), p)
+	g.Expect(err).To(BeNil())
+	request := reconcile.Request{
+		NamespacedName: types.NamespacedName{
+			Namespace: p.Namespace,
+			Name:      p.Name,
+		},
+	}
+
+	for pass := 1; pass <= 2; pass++ {
+		_, err = r.Reconcile(context.TODO(), request)
+		g.Expect(err).To(BeNil(), "pass %d", pass)
+		found := &ServiceAccount{}
+		err = r.Client.Get(context.TODO(), request.NamespacedName, found)
+		g.Expect(err).To(BeNil())
+		g.Expect(found.Status.Conditions).To(HaveLen(1), "pass %d", pass)
+		ready := found.Status.Conditions[0]
+		g.Expect(ready.Status).To(Equal(meta.ConditionFalse), "pass %d", pass)
+		g.Expect(ready.Reason).To(Equal(crd.ValidationError), "pass %d", pass)
+		g.Expect(found.Status.ObservedGeneration).To(Equal(p.Generation))
+	}
+
+	// The hub seeded service account was not modified.
+	m := &model.ServiceAccount{}
+	err = r.DB.First(m, "Name = ?", "task.addon").Error
+	g.Expect(err).To(BeNil())
+	g.Expect(m.ID).To(Equal(uint(1)))
 }
 
 // TestToken tests the token/Secret state machine.
