@@ -1021,16 +1021,6 @@ func (h ApplicationHandler) FactPut(ctx *gin.Context) {
 	h.Status(ctx, http.StatusNoContent)
 }
 
-// factKeyValid validates a fact source and name.
-func (h ApplicationHandler) factKeyValid(source, name string) (err error) {
-	err = validKey("Fact source", source)
-	if err != nil {
-		return
-	}
-	err = validKey("Fact key", name)
-	return
-}
-
 // FactDelete godoc
 // @summary Delete a fact.
 // @description Delete a fact.
@@ -1081,13 +1071,13 @@ func (h ApplicationHandler) FactReplace(ctx *gin.Context, key FactKey) {
 		_ = ctx.Error(err)
 		return
 	}
-	err = validKey("Fact source", key.Source())
+	err = h.validKey("Fact source", key.Source())
 	if err != nil {
 		_ = ctx.Error(err)
 		return
 	}
 	for k := range facts {
-		err = validKey("Fact key", FactKey(k).Name())
+		err = h.validKey("Fact key", FactKey(k).Name())
 		if err != nil {
 			_ = ctx.Error(err)
 			return
@@ -1297,6 +1287,16 @@ func (h ApplicationHandler) AssessmentCreate(ctx *gin.Context) {
 
 	r.With(m)
 	h.Respond(ctx, http.StatusCreated, r)
+}
+
+// factKeyValid validates a fact source and name.
+func (h ApplicationHandler) factKeyValid(source, name string) (err error) {
+	err = h.validKey("Fact source", source)
+	if err != nil {
+		return
+	}
+	err = h.validKey("Fact key", name)
+	return
 }
 
 // tagMap returns a map of AppTag indexed by application id.

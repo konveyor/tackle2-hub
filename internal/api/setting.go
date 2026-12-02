@@ -101,7 +101,7 @@ func (h SettingHandler) Create(ctx *gin.Context) {
 
 		return
 	}
-	err = validKey("Setting key", setting.Key)
+	err = h.validKey("Setting key", setting.Key)
 	if err != nil {
 		_ = ctx.Error(err)
 		return
@@ -140,7 +140,7 @@ func (h SettingHandler) CreateByKey(ctx *gin.Context) {
 		return
 	}
 
-	err := validKey("Setting key", key)
+	err := h.validKey("Setting key", key)
 	if err != nil {
 		_ = ctx.Error(err)
 		return
