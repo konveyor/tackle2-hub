@@ -149,7 +149,11 @@ func (d *Tenant) Load() (err error) {
 	if err != nil {
 		return
 	}
-	d.serviceAccounts = d.mergeSaResources(seeded, defined)
+	stored, err := d.fetchServiceAccounts(d.DB)
+	if err != nil {
+		return
+	}
+	d.serviceAccounts = d.mergeSaResources(seeded, defined, stored)
 	return
 }
 
@@ -689,7 +693,10 @@ func (d *Tenant) getSaResources() (found []seed.ServiceAccount, err error) {
 // when it has no name, when its id is outside of the reserved range or
 // when its id or name is already in use. Discarding rather than failing
 // ensures that one malformed CR cannot prevent the domain from loading.
-func (d *Tenant) mergeSaResources(seeded, defined []seed.ServiceAccount) (merged []seed.ServiceAccount) {
+func (d *Tenant) mergeSaResources(
+	seeded, defined []seed.ServiceAccount,
+	stored map[string]ServiceAccount) (merged []seed.ServiceAccount) {
+	//
 	merged = make([]seed.ServiceAccount, 0, len(seeded)+len(defined))
 	merged = append(merged, seeded...)
 	idUsed := make(map[uint]bool)
@@ -709,6 +716,8 @@ func (d *Tenant) mergeSaResources(seeded, defined []seed.ServiceAccount) (merged
 			reason = "id already in use"
 		case nameUsed[sa.Name]:
 			reason = "name already in use"
+		case d.saOwned(stored, sa):
+			reason = "name owned by another service account"
 		}
 		if reason != "" {
 			Log.Info(
@@ -725,6 +734,18 @@ func (d *Tenant) mergeSaResources(seeded, defined []seed.ServiceAccount) (merged
 		nameUsed[sa.Name] = true
 		merged = append(merged, sa)
 	}
+	return
+}
+
+// saOwned returns true when the name is owned by a stored service
+// account other than the one declared. Without this, a CR naming a
+// service account created using the API is merged and (because the
+// patch matches by name) replaces its description and roles while
+// keeping its id. The controller rejects the same declaration, so
+// the two would otherwise disagree.
+func (d *Tenant) saOwned(stored map[string]ServiceAccount, sa seed.ServiceAccount) (b bool) {
+	m, found := stored[sa.Name]
+	b = found && m.ID != sa.ID
 	return
 }
 

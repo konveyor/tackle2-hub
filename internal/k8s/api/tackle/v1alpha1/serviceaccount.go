@@ -26,8 +26,12 @@ type ServiceAccountSpec struct {
 	// Must be in the range reserved for CR-defined service accounts.
 	// IDs below 100 are reserved for those seeded by the hub and
 	// IDs of 1000 and above are reserved for those created using the API.
+	// The id is immutable. Changing it would declare a different
+	// service account. The (new) account must be declared by a new
+	// resource so that the account declared by this one is deleted.
 	// +kubebuilder:validation:Maximum=999
 	// +kubebuilder:validation:Minimum=100
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="id is immutable"
 	ID uint `json:"id"`
 	// Description of the service account.
 	// +optional

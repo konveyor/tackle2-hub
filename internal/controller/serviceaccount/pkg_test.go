@@ -205,6 +205,45 @@ func TestDeleted(t *testing.T) {
 	g.Expect(err).To(BeNil())
 	err = r.DB.First(m, "Name = ?", "task.addon").Error
 	g.Expect(err).To(BeNil())
+
+	// Service accounts created using the API are not deleted.
+	// A CR named for one must not be able to remove it.
+	api := &model.ServiceAccount{
+		Name:    "custom.service",
+		Subject: "custom-subject",
+	}
+	api.ID = auth.LastId + 500
+	err = r.DB.Create(api).Error
+	g.Expect(err).To(BeNil())
+	err = r.deleted("custom.service")
+	g.Expect(err).To(BeNil())
+	found := &model.ServiceAccount{}
+	err = r.DB.First(found, "Name = ?", "custom.service").Error
+	g.Expect(err).To(BeNil())
+	g.Expect(found.ID).To(Equal(api.ID))
+}
+
+// TestReadyReportsRejection tests that a discarded CR is not ready.
+func TestReadyReportsRejection(t *testing.T) {
+	r, g := setup(t)
+
+	// Reconciled.
+	p := cr(100, "discovery.service")
+	err := r.changed(p)
+	g.Expect(err).To(BeNil())
+	ready := r.ready(p)
+	g.Expect(ready.Status).To(Equal(meta.ConditionTrue))
+	g.Expect(ready.Reason).To(Equal(crd.Validated))
+
+	// Discarded: the name is owned by a hub seeded service account.
+	r2, _ := setup(t)
+	other := cr(100, "task.addon")
+	err = r2.changed(other)
+	g.Expect(err).To(BeNil())
+	ready = r2.ready(other)
+	g.Expect(ready.Status).To(Equal(meta.ConditionFalse))
+	g.Expect(ready.Reason).To(Equal(crd.ValidationError))
+	g.Expect(ready.Message).To(ContainSubstring("name already in use"))
 }
 
 // TestToken tests the token/Secret state machine.
@@ -277,6 +316,89 @@ func TestToken(t *testing.T) {
 	m := &model.Token{}
 	err = r.DB.First(m, granted).Error
 	g.Expect(err).NotTo(BeNil())
+}
+
+// TestTokenAdopted tests recovering a grant completed by a reconcile
+// that failed before the status could be updated.
+func TestTokenAdopted(t *testing.T) {
+	r, g := setup(t)
+
+	p := cr(100, "discovery.service")
+	p.Spec.TokenSecret = "discovery-token"
+	err := r.changed(p)
+	g.Expect(err).To(BeNil())
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	granted := p.Status.TokenID
+	secret, err := r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	issued := secret.Data[settings.EnvHubToken]
+
+	// The status update failed: the grant is not recorded.
+	p.Status.TokenID = 0
+	p.Status.TokenSecret = ""
+
+	// Adopted: the token is recorded, not replaced.
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	g.Expect(p.Status.TokenID).To(Equal(granted))
+	g.Expect(p.Status.TokenSecret).To(Equal("discovery-token"))
+	secret, err = r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	g.Expect(secret.Data[settings.EnvHubToken]).To(Equal(issued))
+
+	// The token is not orphaned: it is the only one for the account.
+	var tokens []model.Token
+	err = r.DB.Find(&tokens).Error
+	g.Expect(err).To(BeNil())
+	g.Expect(tokens).To(HaveLen(1))
+}
+
+// TestGrantedReplacedSecret tests detecting a Secret that no longer
+// contains the recorded token.
+func TestGrantedReplacedSecret(t *testing.T) {
+	r, g := setup(t)
+
+	p := cr(100, "discovery.service")
+	p.Spec.TokenSecret = "discovery-token"
+	err := r.changed(p)
+	g.Expect(err).To(BeNil())
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+
+	ok, err := r.granted(p)
+	g.Expect(err).To(BeNil())
+	g.Expect(ok).To(BeTrue())
+
+	// The Secret no longer contains the token.
+	secret, err := r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	issued := secret.Data[settings.EnvHubToken]
+	secret.Data = map[string][]byte{}
+	err = r.Direct.Update(context.TODO(), secret)
+	g.Expect(err).To(BeNil())
+	ok, err = r.granted(p)
+	g.Expect(err).To(BeNil())
+	g.Expect(ok).To(BeFalse())
+
+	// Repaired: re-granted with a usable Secret.
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	g.Expect(p.Status.TokenID).NotTo(Equal(uint(0)))
+	secret, err = r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	g.Expect(secret.Data).To(HaveKey(settings.EnvHubToken))
+	ok, err = r.granted(p)
+	g.Expect(err).To(BeNil())
+	g.Expect(ok).To(BeTrue())
+
+	// A new token was granted. The database may reuse the id of the
+	// revoked token so the granted token itself is compared.
+	g.Expect(secret.Data[settings.EnvHubToken]).NotTo(Equal(issued))
+	var tokens []model.Token
+	err = r.DB.Find(&tokens).Error
+	g.Expect(err).To(BeNil())
+	g.Expect(tokens).To(HaveLen(1))
 }
 
 // TestTokenPreservesApiTokens tests that revoke only revokes the recorded token.
@@ -425,21 +547,41 @@ func TestOwnedBy(t *testing.T) {
 	r := Reconciler{}
 	p := cr(100, "discovery.service")
 
+	owner := meta.OwnerReference{
+		APIVersion: crd.SchemeGroupVersion.String(),
+		Kind:       Kind,
+		Name:       p.Name,
+		UID:        p.UID,
+	}
+
 	secret := &core.Secret{}
 	g.Expect(r.ownedBy(secret, p)).To(BeFalse())
 
-	secret.OwnerReferences = []meta.OwnerReference{
-		{Kind: Kind, Name: "other"},
-	}
-	g.Expect(r.ownedBy(secret, p)).To(BeFalse())
-
-	secret.OwnerReferences = []meta.OwnerReference{
-		{Kind: "Task", Name: "discovery.service"},
-	}
-	g.Expect(r.ownedBy(secret, p)).To(BeFalse())
-
-	secret.OwnerReferences = []meta.OwnerReference{
-		{Kind: Kind, Name: "discovery.service"},
-	}
+	// Owned.
+	secret.OwnerReferences = []meta.OwnerReference{owner}
 	g.Expect(r.ownedBy(secret, p)).To(BeTrue())
+
+	// Another name.
+	ref := owner
+	ref.Name = "other"
+	secret.OwnerReferences = []meta.OwnerReference{ref}
+	g.Expect(r.ownedBy(secret, p)).To(BeFalse())
+
+	// Another kind.
+	ref = owner
+	ref.Kind = "Task"
+	secret.OwnerReferences = []meta.OwnerReference{ref}
+	g.Expect(r.ownedBy(secret, p)).To(BeFalse())
+
+	// The core/v1 ServiceAccount kind is not the (CR) kind.
+	ref = owner
+	ref.APIVersion = "v1"
+	secret.OwnerReferences = []meta.OwnerReference{ref}
+	g.Expect(r.ownedBy(secret, p)).To(BeFalse())
+
+	// Another (CR) instance with the same name.
+	ref = owner
+	ref.UID = types.UID("uid-other")
+	secret.OwnerReferences = []meta.OwnerReference{ref}
+	g.Expect(r.ownedBy(secret, p)).To(BeFalse())
 }

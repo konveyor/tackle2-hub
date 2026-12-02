@@ -87,6 +87,10 @@ type Reconciler struct {
 	Direct k8s.Client
 	DB     *gorm.DB
 	Log    logr.Logger
+	// errors are the (validation) reasons the CR could not be
+	// reconciled. Reported using the Ready condition. Collected
+	// per-reconcile: Reconcile has a value receiver.
+	errors []string
 }
 
 // Reconcile a ServiceAccount CR.
@@ -145,24 +149,21 @@ func (r Reconciler) Reconcile(ctx context.Context, request reconcile.Request) (r
 }
 
 // ready returns the ready condition.
+// Reports the (validation) reasons collected during the reconcile.
+// A CR that has been discarded, or whose Secret could not be created,
+// is not ready. Reporting Ready=True would make a rejected CR
+// indistinguishable from one successfully reconciled.
 func (r *Reconciler) ready(serviceAccount *ServiceAccount) (ready v1.Condition) {
 	ready = crd.Ready
 	ready.LastTransitionTime = v1.Now()
 	ready.ObservedGeneration = serviceAccount.Status.ObservedGeneration
-	err := make([]string, 0)
-	for i := range serviceAccount.Status.Conditions {
-		cnd := &serviceAccount.Status.Conditions[i]
-		if cnd.Type == crd.ValidationError {
-			err = append(err, cnd.Message)
-		}
-	}
-	if len(err) == 0 {
+	if len(r.errors) == 0 {
 		ready.Status = v1.ConditionTrue
 		ready.Reason = crd.Validated
-		ready.Message = strings.Join(err, ";")
 	} else {
 		ready.Status = v1.ConditionFalse
 		ready.Reason = crd.ValidationError
+		ready.Message = strings.Join(r.errors, ";")
 	}
 	return
 }
@@ -246,6 +247,18 @@ func (r *Reconciler) deleted(name string) (err error) {
 		} else {
 			err = liberr.Wrap(err)
 		}
+		return
+	}
+	// Those created using the API are not declared by CR and are
+	// never deleted. The (stored) id is not CR input so this cannot
+	// be delegated to the CRD.
+	if m.ID >= auth.LastId {
+		Log.Info(
+			"WARNING: service account created using the API. not deleted.",
+			"name",
+			name,
+			"id",
+			m.ID)
 		return
 	}
 	err = r.DB.Delete(m).Error
@@ -356,6 +369,12 @@ func (r *Reconciler) discarded(p *ServiceAccount, reason string) {
 		p.Spec.ID,
 		"reason",
 		reason)
+	r.reject(reason)
+}
+
+// reject records a (validation) reason the CR could not be reconciled.
+func (r *Reconciler) reject(reason string) {
+	r.errors = append(r.errors, reason)
 }
 
 //
@@ -396,27 +415,56 @@ func (r *Reconciler) token(p *ServiceAccount) (err error) {
 	return
 }
 
-// granted returns true when the recorded token and its Secret both exist.
+// granted returns true when the Secret contains the recorded token.
+// The Secret is matched to the token (by digest) rather than merely
+// found by name. A Secret replaced with one that has no (or another)
+// token would otherwise be reported as granted and never repaired.
 func (r *Reconciler) granted(p *ServiceAccount) (b bool, err error) {
-	_, tErr := auth.Idp().Cache().FindTokenById(p.Status.TokenID)
-	if tErr != nil {
-		return
-	}
-	_, err = r.secret(p.Status.TokenSecret)
+	secret, err := r.secret(p.Status.TokenSecret)
 	if err != nil {
 		if k8serr.IsNotFound(err) {
 			err = nil
 		}
 		return
 	}
-	b = true
+	if !r.ownedBy(secret, p) {
+		return
+	}
+	token := r.tokenOf(secret)
+	if token == nil {
+		return
+	}
+	b = token.ID == p.Status.TokenID
+	return
+}
+
+// tokenOf returns the token contained by the Secret.
+// Returns nil when the Secret has no token or the token is not found.
+func (r *Reconciler) tokenOf(secret *core.Secret) (m *auth.Token) {
+	b, found := secret.Data[settings.EnvHubToken]
+	if !found || len(b) == 0 {
+		return
+	}
+	found2, err := auth.Idp().Cache().FindToken(string(b))
+	if err != nil {
+		return
+	}
+	m = found2
 	return
 }
 
 // grant mints a token and creates the Secret containing it.
+// An existing (owned) Secret already containing a valid token for the
+// service account is adopted rather than replaced. Without this, a
+// status update that failed after the Secret was created would leave
+// the minted token orphaned: unrecorded and never revoked.
 func (r *Reconciler) grant(p *ServiceAccount) (err error) {
 	sa, err := r.subject(p)
 	if err != nil || sa == nil {
+		return
+	}
+	adopted, err := r.adopt(p, sa)
+	if err != nil || adopted {
 		return
 	}
 	owned, err := r.owned(p)
@@ -466,18 +514,56 @@ func (r *Reconciler) grant(p *ServiceAccount) (err error) {
 	return
 }
 
+// adopt records the token contained by the declared Secret.
+// Returns true when adopted. The Secret is adopted when it is owned
+// by the CR and contains a (valid) token granted on the service
+// account. This recovers a grant completed by a previous reconcile
+// that failed before the status could be updated.
+func (r *Reconciler) adopt(p *ServiceAccount, sa *auth.ServiceAccount) (b bool, err error) {
+	secret, err := r.secret(p.Spec.TokenSecret)
+	if err != nil {
+		if k8serr.IsNotFound(err) {
+			err = nil
+		}
+		return
+	}
+	if !r.ownedBy(secret, p) {
+		return
+	}
+	token := r.tokenOf(secret)
+	if token == nil {
+		return
+	}
+	if token.ServiceAccountID == nil || *token.ServiceAccountID != sa.ID {
+		return
+	}
+	p.Status.TokenID = token.ID
+	p.Status.TokenSecret = p.Spec.TokenSecret
+	b = true
+	Log.Info(
+		"Service account token adopted.",
+		"name",
+		p.Name,
+		"secret",
+		p.Spec.TokenSecret,
+		"id",
+		token.ID)
+	return
+}
+
 // revoke revokes the recorded token and deletes its Secret.
 // Only the recorded token is revoked. Tokens created using the
 // API are not managed by the CR and are left intact.
 func (r *Reconciler) revoke(p *ServiceAccount) (err error) {
 	if p.Status.TokenID > 0 {
+		// The error is returned (not logged) so the revoke is retried.
+		// Clearing the recorded id would leave the token valid for its
+		// (long) lifespan with nothing left to revoke it. A token that
+		// is already gone is not an error.
 		rErr := auth.Idp().Revoke(p.Status.TokenID)
-		if rErr != nil {
-			Log.Error(
-				rErr,
-				"Token revoke failed.",
-				"id",
-				p.Status.TokenID)
+		if rErr != nil && !errors.Is(rErr, gorm.ErrRecordNotFound) {
+			err = liberr.Wrap(rErr)
+			return
 		}
 	}
 	if p.Status.TokenSecret != "" {
@@ -485,9 +571,8 @@ func (r *Reconciler) revoke(p *ServiceAccount) (err error) {
 		switch {
 		case fErr == nil:
 			if r.ownedBy(secret, p) {
-				err = r.Direct.Delete(context.TODO(), secret)
+				err = r.delete(secret)
 				if err != nil {
-					err = liberr.Wrap(err)
 					return
 				}
 			}
@@ -542,11 +627,11 @@ func (r *Reconciler) owned(p *ServiceAccount) (b bool, err error) {
 				"WARNING: secret owned by another resource. not replaced.",
 				"name",
 				p.Spec.TokenSecret)
+			r.reject("secret (" + p.Spec.TokenSecret + ") owned by another resource")
 			return
 		}
-		err = r.Direct.Delete(context.TODO(), secret)
+		err = r.delete(secret)
 		if err != nil {
-			err = liberr.Wrap(err)
 			return
 		}
 	case k8serr.IsNotFound(err):
@@ -559,10 +644,35 @@ func (r *Reconciler) owned(p *ServiceAccount) (b bool, err error) {
 	return
 }
 
+// delete deletes the Secret.
+// The UID is sent as a precondition so that a Secret replaced after
+// the ownership check (and before the delete) is not deleted. The
+// resulting conflict is returned so the next reconcile re-evaluates.
+func (r *Reconciler) delete(secret *core.Secret) (err error) {
+	err = r.Direct.Delete(
+		context.TODO(),
+		secret,
+		k8s.Preconditions{UID: &secret.UID})
+	if err != nil {
+		if k8serr.IsNotFound(err) {
+			err = nil
+			return
+		}
+		err = liberr.Wrap(err)
+	}
+	return
+}
+
 // ownedBy returns true when the Secret is owned by the CR.
+// The apiVersion and UID are matched (in addition to the kind and
+// name) because the kind alone is ambiguous: core/v1 also defines
+// a ServiceAccount. The UID distinguishes CR instances.
 func (r *Reconciler) ownedBy(secret *core.Secret, p *ServiceAccount) (b bool) {
 	for _, ref := range secret.OwnerReferences {
-		if ref.Kind == Kind && ref.Name == p.Name {
+		if ref.APIVersion == crd.SchemeGroupVersion.String() &&
+			ref.Kind == Kind &&
+			ref.Name == p.Name &&
+			ref.UID == p.UID {
 			b = true
 			break
 		}
