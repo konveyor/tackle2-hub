@@ -29,6 +29,8 @@ var (
 )
 
 const (
+	// LastId is the upper bound (exclusive) of the id range for seeded
+	// resources.
 	LastId = 1000
 )
 
@@ -100,6 +102,23 @@ func (d *Tenant) HasScope(scope string) (found bool) {
 	return
 }
 
+// ProtectedServiceAccounts returns the service accounts seeded by the hub.
+// These are defined by (embedded) serviceaccounts.yaml and are referenced
+// by name within the hub. They are protected: they may not be declared or
+// deleted by CR.
+func (d *Tenant) ProtectedServiceAccounts() (list []seed.ServiceAccount, err error) {
+	b, err := fs.ReadFile(seedDir, "serviceaccounts.yaml")
+	if err != nil {
+		err = liberr.Wrap(err)
+		return
+	}
+	err = yaml.Unmarshal(b, &list)
+	if err != nil {
+		err = liberr.Wrap(err)
+	}
+	return
+}
+
 // Load the domain.
 func (d *Tenant) Load() (err error) {
 	err = d.getIdp()
@@ -122,10 +141,19 @@ func (d *Tenant) Load() (err error) {
 	if err != nil {
 		return
 	}
-	d.serviceAccounts, err = d.readServiceAccounts()
+	seeded, err := d.readServiceAccounts()
 	if err != nil {
 		return
 	}
+	defined, err := d.getSaResources()
+	if err != nil {
+		return
+	}
+	stored, err := d.fetchServiceAccounts(d.DB)
+	if err != nil {
+		return
+	}
+	d.serviceAccounts = d.mergeSaResources(seeded, defined, stored)
 	return
 }
 
@@ -439,15 +467,7 @@ func (d *Tenant) readUsers() (users []seed.User, err error) {
 
 // readServiceAccounts reads service account definitions from serviceaccounts.yaml.
 func (d *Tenant) readServiceAccounts() (list []seed.ServiceAccount, err error) {
-	b, err := fs.ReadFile(seedDir, "serviceaccounts.yaml")
-	if err != nil {
-		err = liberr.Wrap(err)
-		return
-	}
-	err = yaml.Unmarshal(b, &list)
-	if err != nil {
-		err = liberr.Wrap(err)
-	}
+	list, err = d.ProtectedServiceAccounts()
 	return
 }
 
@@ -643,6 +663,89 @@ func (d *Tenant) getClientResources() (found []IdpClient, err error) {
 
 		found = append(found, client)
 	}
+	return
+}
+
+// getSaResources returns service account resources.
+func (d *Tenant) getSaResources() (found []seed.ServiceAccount, err error) {
+	list := crd.ServiceAccountList{}
+	opt := k8sClient.InNamespace(Settings.Namespace)
+	err = d.client.List(context.Background(), &list, opt)
+	if err != nil {
+		err = liberr.Wrap(err)
+		return
+	}
+	for _, m := range list.Items {
+		found = append(
+			found,
+			seed.ServiceAccount{
+				ID:          m.Spec.ID,
+				Description: m.Spec.Description,
+				Name:        m.Name,
+				Roles:       m.Spec.Roles,
+			})
+	}
+	return
+}
+
+// mergeSaResources returns the seeded service accounts merged with those
+// defined by CR. A CR defined service account is discarded (and reported)
+// when it has no name, when its id is outside of the reserved range or
+// when its id or name is already in use. Discarding rather than failing
+// ensures that one malformed CR cannot prevent the domain from loading.
+func (d *Tenant) mergeSaResources(
+	seeded, defined []seed.ServiceAccount,
+	stored map[string]ServiceAccount) (merged []seed.ServiceAccount) {
+	//
+	merged = make([]seed.ServiceAccount, 0, len(seeded)+len(defined))
+	merged = append(merged, seeded...)
+	idUsed := make(map[uint]bool)
+	nameUsed := make(map[string]bool)
+	for _, sa := range seeded {
+		idUsed[sa.ID] = true
+		nameUsed[sa.Name] = true
+	}
+	for _, sa := range defined {
+		reason := ""
+		switch {
+		case sa.Name == "":
+			reason = "name not specified"
+		case sa.ID >= LastId:
+			reason = "id not within the reserved range"
+		case idUsed[sa.ID]:
+			reason = "id already in use"
+		case nameUsed[sa.Name]:
+			reason = "name already in use"
+		case d.saOwned(stored, sa):
+			reason = "name owned by another service account"
+		}
+		if reason != "" {
+			Log.Info(
+				"WARNING: service account (CR) discarded.",
+				"name",
+				sa.Name,
+				"id",
+				sa.ID,
+				"reason",
+				reason)
+			continue
+		}
+		idUsed[sa.ID] = true
+		nameUsed[sa.Name] = true
+		merged = append(merged, sa)
+	}
+	return
+}
+
+// saOwned returns true when the name is owned by a stored service
+// account other than the one declared. Without this, a CR naming a
+// service account created using the API is merged and (because the
+// patch matches by name) replaces its description and roles while
+// keeping its id. The controller rejects the same declaration, so
+// the two would otherwise disagree.
+func (d *Tenant) saOwned(stored map[string]ServiceAccount, sa seed.ServiceAccount) (b bool) {
+	m, found := stored[sa.Name]
+	b = found && m.ID != sa.ID
 	return
 }
 

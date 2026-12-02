@@ -4997,6 +4997,107 @@ func TestSaPatch(t *testing.T) {
 	g.Expect(patch.toDelete).To(BeEmpty())
 }
 
+// TestMergeSaResources tests merging CR defined service accounts with those seeded.
+func TestMergeSaResources(t *testing.T) {
+	g := NewGomegaWithT(t)
+
+	d := NewTenant(nil, nil)
+	seeded := []seed.ServiceAccount{
+		{ID: 1, Name: "task.addon", Roles: []string{"addon"}},
+		{ID: 10, Name: "agentic.harness", Roles: []string{"addon"}},
+	}
+	stored := map[string]ServiceAccount{}
+
+	// Merged: valid CR appended to seeded.
+	defined := []seed.ServiceAccount{
+		{ID: 100, Name: "discovery.service", Roles: []string{"addon"}},
+	}
+	merged := d.mergeSaResources(seeded, defined, stored)
+	g.Expect(merged).To(HaveLen(3))
+	g.Expect(merged[2].Name).To(Equal("discovery.service"))
+	g.Expect(merged[2].ID).To(Equal(uint(100)))
+
+	// Seeded is not mutated by the merge.
+	g.Expect(seeded).To(HaveLen(2))
+
+	// Discarded: id at/above LastId would never be pruned.
+	defined = []seed.ServiceAccount{
+		{ID: LastId, Name: "too.high"},
+	}
+	merged = d.mergeSaResources(seeded, defined, stored)
+	g.Expect(merged).To(HaveLen(2))
+
+	// Discarded: name not specified.
+	defined = []seed.ServiceAccount{
+		{ID: 100, Name: ""},
+	}
+	merged = d.mergeSaResources(seeded, defined, stored)
+	g.Expect(merged).To(HaveLen(2))
+
+	// Discarded: name already used by a seeded SA.
+	defined = []seed.ServiceAccount{
+		{ID: 100, Name: "task.addon"},
+	}
+	merged = d.mergeSaResources(seeded, defined, stored)
+	g.Expect(merged).To(HaveLen(2))
+
+	// Discarded: id already used by another CR.
+	defined = []seed.ServiceAccount{
+		{ID: 100, Name: "first.service"},
+		{ID: 100, Name: "second.service"},
+	}
+	merged = d.mergeSaResources(seeded, defined, stored)
+	g.Expect(merged).To(HaveLen(3))
+	g.Expect(merged[2].Name).To(Equal("first.service"))
+
+	// Discarded: name already used by another CR.
+	defined = []seed.ServiceAccount{
+		{ID: 100, Name: "dup.service"},
+		{ID: 101, Name: "dup.service"},
+	}
+	merged = d.mergeSaResources(seeded, defined, stored)
+	g.Expect(merged).To(HaveLen(3))
+	g.Expect(merged[2].ID).To(Equal(uint(100)))
+
+	// A discarded CR does not prevent valid ones from being merged.
+	defined = []seed.ServiceAccount{
+		{ID: 1, Name: "collides"},
+		{ID: 200, Name: "valid.service"},
+	}
+	merged = d.mergeSaResources(seeded, defined, stored)
+	g.Expect(merged).To(HaveLen(3))
+	g.Expect(merged[2].Name).To(Equal("valid.service"))
+
+	// Discarded: name owned by a service account created using the API.
+	// The patch matches by name and would otherwise replace the roles
+	// and description of an account the CR does not own.
+	stored = map[string]ServiceAccount{
+		"custom.service": {
+			Model: model.Model{ID: 1500},
+			Name:  "custom.service",
+		},
+	}
+	defined = []seed.ServiceAccount{
+		{ID: 100, Name: "custom.service"},
+	}
+	merged = d.mergeSaResources(seeded, defined, stored)
+	g.Expect(merged).To(HaveLen(2))
+
+	// Merged: the stored service account is the one declared.
+	stored = map[string]ServiceAccount{
+		"discovery.service": {
+			Model: model.Model{ID: 100},
+			Name:  "discovery.service",
+		},
+	}
+	defined = []seed.ServiceAccount{
+		{ID: 100, Name: "discovery.service"},
+	}
+	merged = d.mergeSaResources(seeded, defined, stored)
+	g.Expect(merged).To(HaveLen(3))
+	g.Expect(merged[2].Name).To(Equal("discovery.service"))
+}
+
 // TestSeedServiceAccountsFromYAML tests seeding service accounts from embedded YAML.
 func TestSeedServiceAccountsFromYAML(t *testing.T) {
 	g := NewGomegaWithT(t)
