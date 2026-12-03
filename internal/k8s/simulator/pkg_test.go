@@ -126,7 +126,7 @@ func TestResourceTypes(t *testing.T) {
 	addonList := &crd.AddonList{}
 	err = simClient.List(context.TODO(), addonList)
 	g.Expect(err).ToNot(gomega.HaveOccurred())
-	g.Expect(addonList.Items).To(gomega.HaveLen(4))
+	g.Expect(addonList.Items).To(gomega.HaveLen(5))
 }
 
 // TestUpdate tests resource updates.
