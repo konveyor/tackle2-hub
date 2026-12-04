@@ -105,6 +105,14 @@ func (h Content) Put(source, destination string) (err error) {
 	return
 }
 
+// Append appends the buffer to the file at the destination.
+// The destination is relative to the bucket root. The file is
+// created as needed.
+func (h Content) Append(buffer []byte, destination string) (err error) {
+	err = h.client.FilePatch(pathlib.Join(h.root, destination), buffer)
+	return
+}
+
 // Delete deletes content at the specified root.
 // The source is relative to the bucket root.
 func (h Content) Delete(path string) (err error) {
