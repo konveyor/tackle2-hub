@@ -11,6 +11,8 @@ type Bucket api.Bucket
 // With updates the resource with the model.
 func (r *Bucket) With(m *model.Bucket) {
 	baseWith(&r.Resource, &m.Model)
+	r.Name = m.Name
+	r.Description = m.Description
 	r.Path = m.Path
 	r.Expiration = m.Expiration
 }
@@ -21,7 +23,9 @@ func (r *Bucket) With(m *model.Bucket) {
 // specified path would be created and (later) deleted by the reaper.
 func (r *Bucket) Model() (m *model.Bucket) {
 	m = &model.Bucket{
-		Expiration: r.Expiration,
+		Name:        r.Name,
+		Description: r.Description,
+		Expiration:  r.Expiration,
 	}
 	m.ID = r.ID
 	return

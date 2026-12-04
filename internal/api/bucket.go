@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	qf "github.com/konveyor/tackle2-hub/internal/api/filter"
 	"github.com/konveyor/tackle2-hub/internal/api/resource"
 	"github.com/konveyor/tackle2-hub/internal/model"
 	"github.com/konveyor/tackle2-hub/shared/api"
@@ -38,13 +39,27 @@ func (h BucketHandler) AddRoutes(e *gin.Engine) {
 // List godoc
 // @summary List all buckets.
 // @description List all buckets.
+// @description filters:
+// @description   - name
 // @tags buckets
 // @produce json
 // @success 200 {object} []api.Bucket
 // @router /buckets [get]
 func (h BucketHandler) List(ctx *gin.Context) {
+	// Filter
+	filter, err := qf.New(ctx,
+		[]qf.Assert{
+			{Field: "name", Kind: qf.STRING},
+		})
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	// Fetch
 	var list []model.Bucket
-	result := h.DB(ctx).Find(&list)
+	db := h.DB(ctx)
+	db = filter.Where(db)
+	result := db.Find(&list)
 	if result.Error != nil {
 		_ = ctx.Error(result.Error)
 		return

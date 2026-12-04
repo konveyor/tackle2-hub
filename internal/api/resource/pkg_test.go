@@ -3082,14 +3082,18 @@ func TestBucket_With(t *testing.T) {
 			ID:         1,
 			CreateUser: "user1",
 		},
-		Path:       "/tmp/bucket",
-		Expiration: &now,
+		Name:        "scratch",
+		Description: "Scratch storage.",
+		Path:        "/tmp/bucket",
+		Expiration:  &now,
 	}
 
 	r := &Bucket{}
 	r.With(m)
 
 	g.Expect(r.ID).To(gomega.Equal(uint(1)))
+	g.Expect(r.Name).To(gomega.Equal("scratch"))
+	g.Expect(r.Description).To(gomega.Equal("Scratch storage."))
 	g.Expect(r.Path).To(gomega.Equal("/tmp/bucket"))
 	g.Expect(r.Expiration).ToNot(gomega.BeNil())
 	g.Expect(*r.Expiration).To(gomega.Equal(now))
@@ -3101,13 +3105,17 @@ func TestBucket_Model(t *testing.T) {
 
 	now := time.Now()
 	r := &Bucket{
-		Resource:   Resource{ID: 1},
-		Expiration: &now,
+		Resource:    Resource{ID: 1},
+		Name:        "scratch",
+		Description: "Scratch storage.",
+		Expiration:  &now,
 	}
 
 	m := r.Model()
 
 	g.Expect(m.ID).To(gomega.Equal(uint(1)))
+	g.Expect(m.Name).To(gomega.Equal("scratch"))
+	g.Expect(m.Description).To(gomega.Equal("Scratch storage."))
 	g.Expect(m.Expiration).ToNot(gomega.BeNil())
 	g.Expect(*m.Expiration).To(gomega.Equal(now))
 }
@@ -3121,6 +3129,8 @@ func TestBucket_Model_NilExpiration(t *testing.T) {
 	m := r.Model()
 
 	g.Expect(m.ID).To(gomega.Equal(uint(0)))
+	g.Expect(m.Name).To(gomega.BeEmpty())
+	g.Expect(m.Description).To(gomega.BeEmpty())
 	g.Expect(m.Expiration).To(gomega.BeNil())
 }
 

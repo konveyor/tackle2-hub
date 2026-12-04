@@ -1,0 +1,15 @@
+--- v24/model/core.go	2026-10-12 15:55:22.396000000 -0500
++++ v25/model/core.go	2026-12-04 12:34:34.944889476 -0600
+@@ -48,8 +48,10 @@
+ 
+ type Bucket struct {
+ 	Model
+-	Path       string `gorm:"<-:create;uniqueIndex"`
+-	Expiration *time.Time
++	Name        string `gorm:"index"`
++	Description string
++	Path        string `gorm:"<-:create;uniqueIndex"`
++	Expiration  *time.Time
+ }
+ 
+ func (m *Bucket) BeforeCreate(db *gorm.DB) (err error) {
