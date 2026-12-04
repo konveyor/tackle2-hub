@@ -67,16 +67,25 @@ func (h BucketHandler) List(ctx *gin.Context) {
 // @produce json
 // @success 201 {object} api.Bucket
 // @router /buckets [post]
-// @param name path string true "Bucket name"
+// @param bucket body Bucket true "Bucket data"
 func (h BucketHandler) Create(ctx *gin.Context) {
-	m := &model.Bucket{}
+	r := Bucket{}
+	err := h.Bind(ctx, &r)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	m := r.Model()
 	m.CreateUser = h.BaseHandler.CurrentUser(ctx)
-	result := h.DB(ctx).Create(&m)
+	result := h.DB(ctx).Create(m)
 	if result.Error != nil {
+		// The directory is created by Bucket.BeforeCreate() and is not
+		// rolled back with the insert. Without this, a failed create
+		// leaks a directory the reaper cannot find.
+		_ = nas.RmDir(m.Path)
 		_ = ctx.Error(result.Error)
 		return
 	}
-	r := Bucket{}
 	r.With(m)
 	h.Respond(ctx, http.StatusCreated, r)
 }
