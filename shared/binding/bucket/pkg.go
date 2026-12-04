@@ -46,6 +46,13 @@ func (h Bucket) List() (list []api.Bucket, err error) {
 	return
 }
 
+// Find buckets with filter.
+func (h Bucket) Find(filter client.Filter) (list []api.Bucket, err error) {
+	list = []api.Bucket{}
+	err = h.client.Get(api.BucketsRoute, &list, filter.Param())
+	return
+}
+
 // Delete a bucket.
 func (h Bucket) Delete(id uint) (err error) {
 	path := client.Path(api.BucketRoute).Inject(client.Params{api.ID: id})
@@ -95,6 +102,14 @@ func (h Content) Get(source, destination string) (err error) {
 // The destination (root) is relative to the bucket root.
 func (h Content) Put(source, destination string) (err error) {
 	err = h.client.BucketPut(source, pathlib.Join(h.root, destination))
+	return
+}
+
+// Append appends the buffer to the file at the destination.
+// The destination is relative to the bucket root. The file is
+// created as needed.
+func (h Content) Append(buffer []byte, destination string) (err error) {
+	err = h.client.FilePatch(pathlib.Join(h.root, destination), buffer)
 	return
 }
 

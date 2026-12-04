@@ -5231,3 +5231,50 @@ func TestNonceCachePrune(t *testing.T) {
 	err := cache.Redeem(valid)
 	g.Expect(err).To(BeNil())
 }
+
+// TestSeedRolesBucketAppend tests that roles that may write bucket content
+// may also append to it, and that the addon role may use buckets.
+func TestSeedRolesBucketAppend(t *testing.T) {
+	g := NewGomegaWithT(t)
+
+	originalDisconnected := Settings.Disconnected
+	defer func() {
+		Settings.Disconnected = originalDisconnected
+	}()
+	Settings.Disconnected = true
+
+	db, err := setupTestDB()
+	g.Expect(err).To(BeNil())
+	client, err := k8s.NewClient()
+	g.Expect(err).To(BeNil())
+
+	domain := NewTenant(db, client)
+	domain.Register("buckets")
+	domain.Register("applications.bucket")
+	domain.Register("tasks.bucket")
+	err = domain.Load()
+	g.Expect(err).To(BeNil())
+	domain.buildScopes()
+	err = domain.seedRoles(db)
+	g.Expect(err).To(BeNil())
+
+	scopes := func(name string) []string {
+		var role Role
+		err := db.First(&role, "Name = ?", name).Error
+		g.Expect(err).To(BeNil())
+		return role.Scopes
+	}
+	g.Expect(scopes("architect")).To(ContainElements(
+		"buckets:patch",
+		"applications.bucket:patch",
+		"tasks.bucket:patch"))
+	g.Expect(scopes("migrator")).To(ContainElement("tasks.bucket:patch"))
+	g.Expect(scopes("migrator")).NotTo(ContainElement("buckets:patch"))
+	g.Expect(scopes("addon")).To(ContainElements(
+		"buckets:delete",
+		"buckets:get",
+		"buckets:patch",
+		"buckets:post",
+		"buckets:put"))
+	g.Expect(scopes("addon")).NotTo(ContainElement("tasks.bucket:patch"))
+}

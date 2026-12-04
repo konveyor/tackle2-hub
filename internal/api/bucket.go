@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	qf "github.com/konveyor/tackle2-hub/internal/api/filter"
 	"github.com/konveyor/tackle2-hub/internal/api/resource"
 	"github.com/konveyor/tackle2-hub/internal/model"
 	"github.com/konveyor/tackle2-hub/shared/api"
@@ -31,6 +32,7 @@ func (h BucketHandler) AddRoutes(e *gin.Engine) {
 	routeGroup.DELETE(api.BucketRoute, h.Delete)
 	routeGroup.POST(api.BucketContentRoute, h.BucketPut)
 	routeGroup.PUT(api.BucketContentRoute, h.BucketPut)
+	routeGroup.PATCH(api.BucketContentRoute, h.BucketAppend)
 	routeGroup.GET(api.BucketContentRoute, h.BucketGet)
 	routeGroup.DELETE(api.BucketContentRoute, h.BucketDelete)
 }
@@ -38,13 +40,27 @@ func (h BucketHandler) AddRoutes(e *gin.Engine) {
 // List godoc
 // @summary List all buckets.
 // @description List all buckets.
+// @description filters:
+// @description   - name
 // @tags buckets
 // @produce json
 // @success 200 {object} []api.Bucket
 // @router /buckets [get]
 func (h BucketHandler) List(ctx *gin.Context) {
+	// Filter
+	filter, err := qf.New(ctx,
+		[]qf.Assert{
+			{Field: "name", Kind: qf.STRING},
+		})
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	// Fetch
 	var list []model.Bucket
-	result := h.DB(ctx).Find(&list)
+	db := h.DB(ctx)
+	db = filter.Where(db)
+	result := db.Find(&list)
 	if result.Error != nil {
 		_ = ctx.Error(result.Error)
 		return
@@ -67,16 +83,25 @@ func (h BucketHandler) List(ctx *gin.Context) {
 // @produce json
 // @success 201 {object} api.Bucket
 // @router /buckets [post]
-// @param name path string true "Bucket name"
+// @param bucket body Bucket true "Bucket data"
 func (h BucketHandler) Create(ctx *gin.Context) {
-	m := &model.Bucket{}
+	r := Bucket{}
+	err := h.Bind(ctx, &r)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	m := r.Model()
 	m.CreateUser = h.BaseHandler.CurrentUser(ctx)
-	result := h.DB(ctx).Create(&m)
+	result := h.DB(ctx).Create(m)
 	if result.Error != nil {
+		// The directory is created by Bucket.BeforeCreate() and is not
+		// rolled back with the insert. Without this, a failed create
+		// leaks a directory the reaper cannot find.
+		_ = nas.RmDir(m.Path)
 		_ = ctx.Error(result.Error)
 		return
 	}
-	r := Bucket{}
 	r.With(m)
 	h.Respond(ctx, http.StatusCreated, r)
 }
@@ -171,6 +196,21 @@ func (h BucketHandler) BucketPut(ctx *gin.Context) {
 	h.bucketPut(ctx, h.pk(ctx))
 }
 
+// BucketAppend godoc
+// @summary Append to bucket content by ID and path.
+// @description Append the uploaded file to the file at path.
+// @description The file and intermediate directories are created as needed.
+// @description The body must be a multipart form with a field named `file`.
+// @tags buckets
+// @produce json
+// @success 204
+// @router /buckets/{id}/{wildcard} [patch]
+// @param id path int true "Bucket ID"
+// @param wildcard path string true "Content path"
+func (h BucketHandler) BucketAppend(ctx *gin.Context) {
+	h.bucketAppend(ctx, h.pk(ctx))
+}
+
 // BucketDelete godoc
 // @summary Delete bucket content by ID and path.
 // @description Delete bucket content by ID and path.
@@ -244,6 +284,23 @@ func (h *BucketOwner) bucketPut(ctx *gin.Context, id uint) {
 	} else {
 		err = h.putFile(ctx, m)
 	}
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	h.Status(ctx, http.StatusNoContent)
+}
+
+// bucketAppend appends the uploaded file to a file in the bucket.
+// The file and intermediate directories are created as needed.
+func (h *BucketOwner) bucketAppend(ctx *gin.Context, id uint) {
+	m := &model.Bucket{}
+	result := h.DB(ctx).First(m, id)
+	if result.Error != nil {
+		_ = ctx.Error(result.Error)
+		return
+	}
+	err := h.appendFile(ctx, m)
 	if err != nil {
 		_ = ctx.Error(err)
 		return
@@ -354,5 +411,41 @@ func (h *BucketOwner) putFile(ctx *gin.Context, m *model.Bucket) (err error) {
 		return
 	}
 	err = os.Chmod(path, 0666)
+	return
+}
+
+// appendFile appends to a file in the bucket.
+func (h *BucketOwner) appendFile(ctx *gin.Context, m *model.Bucket) (err error) {
+	path := pathlib.Join(m.Path, ctx.Param(Wildcard))
+	st, err := os.Stat(path)
+	if err == nil && st.IsDir() {
+		err = &BadRequestError{Reason: "path is a directory."}
+		return
+	}
+	input, err := ctx.FormFile(FileField)
+	if err != nil {
+		err = &BadRequestError{Reason: err.Error()}
+		return
+	}
+	reader, err := input.Open()
+	if err != nil {
+		err = &BadRequestError{Reason: err.Error()}
+		return
+	}
+	defer func() {
+		_ = reader.Close()
+	}()
+	err = os.MkdirAll(pathlib.Dir(path), 0777)
+	if err != nil {
+		return
+	}
+	writer, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0666)
+	if err != nil {
+		return
+	}
+	defer func() {
+		_ = writer.Close()
+	}()
+	_, err = io.Copy(writer, reader)
 	return
 }
