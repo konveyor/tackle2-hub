@@ -14,8 +14,8 @@ curl -X POST ${host}/buckets \
  -d \
 "
 id: ${id}
-name: ${name}
-description: ${description}
+name: \"${name}\"
+description: \"${description}\"
 expiration: ${expiration}
 "
 
