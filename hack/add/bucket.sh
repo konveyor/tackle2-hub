@@ -1,8 +1,23 @@
 #!/bin/bash
 
 host="${HOST:-localhost:8080}"
-id="${1:-1}"
+id="${1:-1}" # Also the (owner) id used by the sections below.
 path="${2:-/etc/hosts}"
+name="${3:-Test}"
+description="${4:-Test bucket.}"
+expiration="${5:-$(date -u -d '+30 days' +%Y-%m-%dT%H:%M:%SZ)}" # Not reaped until.
+
+echo "______________________ CREATE ______________________"
+curl -X POST ${host}/buckets \
+  -H 'Content-Type:application/x-yaml' \
+  -H 'Accept:application/x-yaml' \
+ -d \
+"
+id: ${id}
+name: ${name}
+description: ${description}
+expiration: ${expiration}
+"
 
 echo "______________________ BUCKET ______________________"
 curl  -F "file=@${path}" ${host}/buckets/${id}/${path}
