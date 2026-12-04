@@ -46,6 +46,13 @@ func (h Bucket) List() (list []api.Bucket, err error) {
 	return
 }
 
+// Find buckets with filter.
+func (h Bucket) Find(filter client.Filter) (list []api.Bucket, err error) {
+	list = []api.Bucket{}
+	err = h.client.Get(api.BucketsRoute, &list, filter.Param())
+	return
+}
+
 // Delete a bucket.
 func (h Bucket) Delete(id uint) (err error) {
 	path := client.Path(api.BucketRoute).Inject(client.Params{api.ID: id})

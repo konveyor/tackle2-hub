@@ -87,9 +87,11 @@ type File struct {
 
 // Bucket REST resource.
 type Bucket struct {
-	Resource   `yaml:",inline"`
-	Path       string     `json:"path"`
-	Expiration *time.Time `json:"expiration,omitempty"`
+	Resource    `yaml:",inline"`
+	Name        string     `json:"name,omitempty" yaml:",omitempty"`
+	Description string     `json:"description,omitempty" yaml:",omitempty"`
+	Path        string     `json:"path"`
+	Expiration  *time.Time `json:"expiration,omitempty"`
 }
 
 // Identity REST resource.
