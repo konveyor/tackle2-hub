@@ -344,7 +344,7 @@ func (r *Reconciler) resolve(p *ServiceAccount) (m *model.ServiceAccount, err er
 }
 
 // roles returns the (model) roles granted by the CR.
-// Roles not found are reported and skipped.
+// Roles not found are rejected (reported by the Ready condition) and skipped.
 func (r *Reconciler) roles(p *ServiceAccount) (roles []model.Role, err error) {
 	roles = []model.Role{}
 	for _, name := range p.Spec.Roles {
@@ -353,6 +353,7 @@ func (r *Reconciler) roles(p *ServiceAccount) (roles []model.Role, err error) {
 		if fErr != nil {
 			if errors.Is(fErr, gorm.ErrRecordNotFound) {
 				Log.Info("Role not-found: " + name)
+				r.reject("role not found: " + name)
 				continue
 			}
 			err = liberr.Wrap(fErr)

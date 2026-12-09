@@ -132,11 +132,12 @@ func TestRoles(t *testing.T) {
 	g.Expect(roles).To(HaveLen(1))
 	g.Expect(roles[0].Name).To(Equal("addon"))
 
-	// Unknown roles are skipped.
+	// Unknown roles are skipped and rejected.
 	p.Spec.Roles = []string{"addon", "not-a-role"}
 	roles, err = r.roles(p)
 	g.Expect(err).To(BeNil())
 	g.Expect(roles).To(HaveLen(1))
+	g.Expect(r.errors).To(ContainElement("role not found: not-a-role"))
 
 	p.Spec.Roles = nil
 	roles, err = r.roles(p)
