@@ -1,44 +1,32 @@
 #!/bin/bash
 
 host="${HOST:-localhost:8080}"
-id="${1:-1}" # Also the (owner) id used by the sections below.
-path="${2:-/etc/hosts}"
-name="${3:-Test}"
-description="${4:-Test bucket.}"
+path="${1:-/etc/hosts}"
+name="${2:-Test}"
+description="${3:-Test bucket.}"
 lifespan="24"
 
-echo "______________________ CREATE ______________________"
-curl -X POST ${host}/buckets \
+echo "____ CREATE ____"
+response=$(curl -s -X POST ${host}/buckets \
   -H 'Content-Type:application/x-yaml' \
   -H 'Accept:application/x-yaml' \
  -d \
 "
-id: ${id}
 name: \"${name}\"
 description: \"${description}\"
 lifespan: ${lifespan}
-"
+")
+echo "${response}"
 
-echo "______________________ BUCKET ______________________"
+id=$(echo "${response}" | sed -n 's/^id: *\([0-9][0-9]*\).*/\1/p' | head -n 1)
+if [ -z "${id}" ]; then
+  echo "Failed to get bucket id from create response."
+  exit 1
+fi
+
+echo "____ CREATE A FILE (bucket id=${id}) ____"
 curl  -F "file=@${path}" ${host}/buckets/${id}/${path}
-curl  --output /tmp/get-bucket -X GET ${host}/buckets/${id}/${path}
-curl  -X DELETE ${host}/buckets/${id}/${path}
-curl  -X GET ${host}/buckets/${id}/${path}
 
-echo "______________________ APP ______________________"
-curl  -F "file=@${path}" ${host}/applications/${id}/bucket/${path}
-curl  --output /tmp/get-bucket-app -X GET ${host}/applications/${id}/bucket/${path}
-curl  -X DELETE ${host}/applications/${id}/bucket/${path}
-curl  -X GET ${host}/applications/${id}/bucket/${path}
-
-echo "______________________ TASK ______________________"
-curl  -F "file=@${path}" ${host}/tasks/${id}/bucket/${path}
-curl  --output /tmp/get-bucket-task -X GET ${host}/tasks/${id}/bucket/${path}
-curl  -X DELETE ${host}/tasks/${id}/bucket/${path}
-curl  -X GET ${host}/tasks/${id}/bucket/${path}
-
-echo "______________________ TASKGROUP ______________________"
-curl  -F "file=@${path}" ${host}/taskgroups/${id}/bucket/${path}
-curl  --output /tmp/get-bucket-tg -X GET ${host}/taskgroups/${id}/bucket/${path}
-curl  -X DELETE ${host}/taskgroups/${id}/bucket/${path}
-curl  -X GET ${host}/taskgroups/${id}/bucket/${path}
+echo
+echo "____ GET THE FILE (bucket id=${id}) ____"
+curl -s -X GET ${host}/buckets/${id}/${path}
