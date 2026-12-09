@@ -7260,8 +7260,7 @@ paths:
         Update a bucket.
         The name and description are updated.
         The expiration is calculated as now + `lifespan` (hours) and replaces
-        the current expiration. The expiration in the request is ignored.
-        A `lifespan` of 0 (or omitted) releases the bucket for reaping.
+        the current expiration when longer. The expiration in the request is ignored.
       parameters:
       - description: Bucket ID
         in: path

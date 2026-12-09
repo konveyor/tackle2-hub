@@ -145,8 +145,7 @@ func (h BucketHandler) Get(ctx *gin.Context) {
 // @description Update a bucket.
 // @description The name and description are updated.
 // @description The expiration is calculated as now + `lifespan` (hours) and replaces
-// @description the current expiration. The expiration in the request is ignored.
-// @description A `lifespan` of 0 (or omitted) releases the bucket for reaping.
+// @description the current expiration when longer. The expiration in the request is ignored.
 // @tags buckets
 // @accept json
 // @success 204
@@ -167,11 +166,14 @@ func (h BucketHandler) Update(ctx *gin.Context) {
 		_ = ctx.Error(err)
 		return
 	}
+	mark := time.Now()
 	m.Name = r.Name
 	m.Description = r.Description
-	d := time.Duration(r.Lifespan) * time.Hour
-	expiration := time.Now().Add(d)
-	m.Expiration = &expiration
+	newLifespan := time.Duration(r.Lifespan) * time.Hour
+	newExpiration := mark.Add(newLifespan)
+	if m.Expiration == nil || newExpiration.After(*m.Expiration) {
+		m.Expiration = &newExpiration
+	}
 	m.UpdateUser = h.BaseHandler.CurrentUser(ctx)
 	err = h.DB(ctx).Save(m).Error
 	if err != nil {

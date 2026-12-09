@@ -3679,7 +3679,7 @@
                 }
             },
             "put": {
-                "description": "Update a bucket.\nThe name and description are updated.\nThe expiration is calculated as now + `lifespan` (hours) and replaces\nthe current expiration. The expiration in the request is ignored.\nA `lifespan` of 0 (or omitted) releases the bucket for reaping.",
+                "description": "Update a bucket.\nThe name and description are updated.\nThe expiration is calculated as now + `lifespan` (hours) and replaces\nthe current expiration when longer. The expiration in the request is ignored.",
                 "consumes": [
                     "application/json"
                 ],
