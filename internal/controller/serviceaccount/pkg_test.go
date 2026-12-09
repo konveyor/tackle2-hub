@@ -269,8 +269,9 @@ func TestReconcileRejectedTwice(t *testing.T) {
 	}
 
 	for pass := 1; pass <= 2; pass++ {
-		_, err = r.Reconcile(context.TODO(), request)
+		result, err := r.Reconcile(context.TODO(), request)
 		g.Expect(err).To(BeNil(), "pass %d", pass)
+		g.Expect(result.RequeueAfter).To(Equal(Resync), "pass %d", pass)
 		found := &ServiceAccount{}
 		err = r.Client.Get(context.TODO(), request.NamespacedName, found)
 		g.Expect(err).To(BeNil())

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/go-logr/logr"
 	"github.com/google/uuid"
@@ -73,9 +74,28 @@ func Add(mgr manager.Manager, db *gorm.DB) (err error) {
 		Log.Error(err, "")
 		return
 	}
+	// Reconcile the owner when a token Secret is changed or deleted.
+	err = cnt.Watch(
+		source.Kind(
+			mgr.GetCache(),
+			&core.Secret{},
+			handler.TypedEnqueueRequestForOwner[*core.Secret](
+				mgr.GetScheme(),
+				mgr.GetRESTMapper(),
+				&ServiceAccount{})))
+	if err != nil {
+		Log.Error(err, "")
+		return
+	}
 
 	return
 }
+
+// Resync is the interval between reconciles of a CR. Changes made using
+// the API (token revoked, service account edited or deleted) and a token
+// that has expired and been reaped raise no event for the CR, so they are
+// repaired on the next pass. A deleted Secret is handled by the watch.
+const Resync = 10 * time.Minute
 
 // Reconciler reconciles serviceAccount CRs.
 type Reconciler struct {
@@ -148,6 +168,7 @@ func (r Reconciler) Reconcile(ctx context.Context, request reconcile.Request) (r
 			return
 		}
 	}
+	result.RequeueAfter = Resync
 
 	return
 }
