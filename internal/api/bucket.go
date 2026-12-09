@@ -30,6 +30,7 @@ func (h BucketHandler) AddRoutes(e *gin.Engine) {
 	routeGroup.GET(api.BucketsRoute+"/", h.List)
 	routeGroup.POST(api.BucketsRoute, h.Create)
 	routeGroup.GET(api.BucketRoute, h.Get)
+	routeGroup.PUT(api.BucketRoute, h.Update)
 	routeGroup.DELETE(api.BucketRoute, h.Delete)
 	routeGroup.POST(api.BucketContentRoute, h.BucketPut)
 	routeGroup.PUT(api.BucketContentRoute, h.BucketPut)
@@ -137,6 +138,48 @@ func (h BucketHandler) Get(ctx *gin.Context) {
 		return
 	}
 	h.bucketGet(ctx, id)
+}
+
+// Update godoc
+// @summary Update a bucket.
+// @description Update a bucket.
+// @description The name and description are updated.
+// @description The expiration is calculated as now + `lifespan` (hours) and replaces
+// @description the current expiration. The expiration in the request is ignored.
+// @description A `lifespan` of 0 (or omitted) releases the bucket for reaping.
+// @tags buckets
+// @accept json
+// @success 204
+// @router /buckets/{id} [put]
+// @param id path int true "Bucket ID"
+// @param bucket body Bucket true "Bucket data"
+func (h BucketHandler) Update(ctx *gin.Context) {
+	id := h.pk(ctx)
+	r := Bucket{}
+	err := h.Bind(ctx, &r)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	m := &model.Bucket{}
+	err = h.DB(ctx).First(m, id).Error
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	m.Name = r.Name
+	m.Description = r.Description
+	d := time.Duration(r.Lifespan) * time.Hour
+	expiration := time.Now().Add(d)
+	m.Expiration = &expiration
+	m.UpdateUser = h.BaseHandler.CurrentUser(ctx)
+	err = h.DB(ctx).Save(m).Error
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+
+	h.Status(ctx, http.StatusNoContent)
 }
 
 // Delete godoc

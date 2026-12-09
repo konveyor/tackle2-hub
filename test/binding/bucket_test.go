@@ -119,6 +119,23 @@ func TestBucket(t *testing.T) {
 	g.Expect(err).To(BeNil())
 	g.Expect(found).To(BeEmpty())
 
+	// UPDATE: Extend the lifespan
+	previous := *retrieved.Expiration
+	bucket.Name = "updated-" + name
+	bucket.Description = "Updated by " + t.Name()
+	bucket.Lifespan = 4
+	err = client.Bucket.Update(bucket)
+	g.Expect(err).To(BeNil())
+
+	// GET: Retrieve again and verify the expiration was extended
+	updated, err := client.Bucket.Get(bucket.ID)
+	g.Expect(err).To(BeNil())
+	g.Expect(updated.Expiration).ToNot(BeNil())
+	g.Expect(updated.Expiration.After(previous)).To(BeTrue())
+	g.Expect(updated.Lifespan).To(Equal(3))
+	eq, report = cmp.Eq(bucket, updated, "Expiration", "Lifespan", "UpdateUser")
+	g.Expect(eq).To(BeTrue(), report)
+
 	// CONTENT OPERATIONS: Test file upload and download
 	selected := client.Bucket.Select(bucket.ID)
 
