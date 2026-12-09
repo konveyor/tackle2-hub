@@ -83,13 +83,17 @@ type File struct {
 	Path       string     `json:"path"`
 	Encoding   string     `yaml:"encoding,omitempty"`
 	Expiration *time.Time `json:"expiration,omitempty"`
+	Lifespan   int        `json:"lifespan,omitempty" yaml:",omitempty"`
 }
 
 // Bucket REST resource.
 type Bucket struct {
-	Resource   `yaml:",inline"`
-	Path       string     `json:"path"`
-	Expiration *time.Time `json:"expiration,omitempty"`
+	Resource    `yaml:",inline"`
+	Name        string     `json:"name,omitempty" yaml:",omitempty"`
+	Description string     `json:"description,omitempty" yaml:",omitempty"`
+	Path        string     `json:"path"`
+	Expiration  *time.Time `json:"expiration,omitempty"`
+	Lifespan    int        `json:"lifespan" binding:"min=0,max=87600"`
 }
 
 // Identity REST resource.

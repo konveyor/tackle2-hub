@@ -5,9 +5,11 @@ import (
 	"net/http"
 	"os"
 	pathlib "path"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	qf "github.com/konveyor/tackle2-hub/internal/api/filter"
 	"github.com/konveyor/tackle2-hub/internal/api/resource"
 	"github.com/konveyor/tackle2-hub/internal/model"
 	"github.com/konveyor/tackle2-hub/shared/api"
@@ -28,6 +30,7 @@ func (h BucketHandler) AddRoutes(e *gin.Engine) {
 	routeGroup.GET(api.BucketsRoute+"/", h.List)
 	routeGroup.POST(api.BucketsRoute, h.Create)
 	routeGroup.GET(api.BucketRoute, h.Get)
+	routeGroup.PUT(api.BucketRoute, h.Update)
 	routeGroup.DELETE(api.BucketRoute, h.Delete)
 	routeGroup.POST(api.BucketContentRoute, h.BucketPut)
 	routeGroup.PUT(api.BucketContentRoute, h.BucketPut)
@@ -38,13 +41,27 @@ func (h BucketHandler) AddRoutes(e *gin.Engine) {
 // List godoc
 // @summary List all buckets.
 // @description List all buckets.
+// @description filters:
+// @description   - name
 // @tags buckets
 // @produce json
 // @success 200 {object} []api.Bucket
 // @router /buckets [get]
 func (h BucketHandler) List(ctx *gin.Context) {
+	// Filter
+	filter, err := qf.New(ctx,
+		[]qf.Assert{
+			{Field: "name", Kind: qf.STRING},
+		})
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	// Fetch
 	var list []model.Bucket
-	result := h.DB(ctx).Find(&list)
+	db := h.DB(ctx)
+	db = filter.Where(db)
+	result := db.Find(&list)
 	if result.Error != nil {
 		_ = ctx.Error(result.Error)
 		return
@@ -62,21 +79,35 @@ func (h BucketHandler) List(ctx *gin.Context) {
 // Create godoc
 // @summary Create a bucket.
 // @description Create a bucket.
+// @description The desired `lifespan` in hours.
+// @description The expiration is ignored (must use lifespan).
 // @tags buckets
 // @accept json
 // @produce json
 // @success 201 {object} api.Bucket
 // @router /buckets [post]
-// @param name path string true "Bucket name"
+// @param bucket body Bucket true "Bucket data"
 func (h BucketHandler) Create(ctx *gin.Context) {
-	m := &model.Bucket{}
+	r := Bucket{}
+	err := h.Bind(ctx, &r)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	d := time.Duration(r.Lifespan) * time.Hour
+	expiration := time.Now().Add(d)
+	r.Expiration = &expiration
+	m := r.Model()
 	m.CreateUser = h.BaseHandler.CurrentUser(ctx)
-	result := h.DB(ctx).Create(&m)
+	result := h.DB(ctx).Create(m)
 	if result.Error != nil {
+		// The directory is created by Bucket.BeforeCreate() and is not
+		// rolled back with the insert. Without this, a failed creation
+		// leaks a directory the reaper cannot find.
+		_ = nas.RmDir(m.Path)
 		_ = ctx.Error(result.Error)
 		return
 	}
-	r := Bucket{}
 	r.With(m)
 	h.Respond(ctx, http.StatusCreated, r)
 }
@@ -107,6 +138,50 @@ func (h BucketHandler) Get(ctx *gin.Context) {
 		return
 	}
 	h.bucketGet(ctx, id)
+}
+
+// Update godoc
+// @summary Update a bucket.
+// @description Update a bucket.
+// @description The name and description are updated.
+// @description The expiration is calculated as now + `lifespan` (hours) and replaces
+// @description the current expiration when longer. The expiration in the request is ignored.
+// @tags buckets
+// @accept json
+// @success 204
+// @router /buckets/{id} [put]
+// @param id path int true "Bucket ID"
+// @param bucket body Bucket true "Bucket data"
+func (h BucketHandler) Update(ctx *gin.Context) {
+	id := h.pk(ctx)
+	r := Bucket{}
+	err := h.Bind(ctx, &r)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	m := &model.Bucket{}
+	err = h.DB(ctx).First(m, id).Error
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	mark := time.Now()
+	m.Name = r.Name
+	m.Description = r.Description
+	newLifespan := time.Duration(r.Lifespan) * time.Hour
+	newExpiration := mark.Add(newLifespan)
+	if m.Expiration == nil || newExpiration.After(*m.Expiration) {
+		m.Expiration = &newExpiration
+	}
+	m.UpdateUser = h.BaseHandler.CurrentUser(ctx)
+	err = h.DB(ctx).Save(m).Error
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+
+	h.Status(ctx, http.StatusNoContent)
 }
 
 // Delete godoc

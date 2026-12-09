@@ -46,6 +46,23 @@ func (h Bucket) List() (list []api.Bucket, err error) {
 	return
 }
 
+// Find buckets with filter.
+func (h Bucket) Find(filter client.Filter) (list []api.Bucket, err error) {
+	list = []api.Bucket{}
+	err = h.client.Get(api.BucketsRoute, &list, filter.Param())
+	return
+}
+
+// Update a bucket.
+// The name and description are updated. The expiration is
+// recalculated as now + lifespan (hours). A lifespan of 0 releases
+// the bucket for reaping.
+func (h Bucket) Update(r *api.Bucket) (err error) {
+	path := client.Path(api.BucketRoute).Inject(client.Params{api.ID: r.ID})
+	err = h.client.Put(path, r)
+	return
+}
+
 // Delete a bucket.
 func (h Bucket) Delete(id uint) (err error) {
 	path := client.Path(api.BucketRoute).Inject(client.Params{api.ID: id})

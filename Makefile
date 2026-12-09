@@ -123,7 +123,7 @@ docs-openapi3: docs-swagger
 
 # Build HTML docs from Swagger API spec
 docs-html: docs-openapi3
-	redoc-cli bundle -o docs/index.html docs/openapi3.json
+	redocly build-docs docs/openapi3.json -o docs/index.html
 
 # Build binding doc.
 docs-binding:
