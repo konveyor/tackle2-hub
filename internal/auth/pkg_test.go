@@ -5083,6 +5083,22 @@ func TestMergeSaResources(t *testing.T) {
 	merged = d.mergeSaResources(seeded, defined, stored)
 	g.Expect(merged).To(HaveLen(2))
 
+	// Discarded: id owned by another stored service account. A CR listed
+	// first must not displace the owner (and its tokens) on restart.
+	stored = map[string]ServiceAccount{
+		"z.agentic-controller": {
+			Model: model.Model{ID: 100},
+			Name:  "z.agentic-controller",
+		},
+	}
+	defined = []seed.ServiceAccount{
+		{ID: 100, Name: "a.other"},
+		{ID: 100, Name: "z.agentic-controller"},
+	}
+	merged = d.mergeSaResources(seeded, defined, stored)
+	g.Expect(merged).To(HaveLen(3))
+	g.Expect(merged[2].Name).To(Equal("z.agentic-controller"))
+
 	// Merged: the stored service account is the one declared.
 	stored = map[string]ServiceAccount{
 		"discovery.service": {

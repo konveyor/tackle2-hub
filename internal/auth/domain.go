@@ -691,7 +691,8 @@ func (d *Tenant) getSaResources() (found []seed.ServiceAccount, err error) {
 // mergeSaResources returns the seeded service accounts merged with those
 // defined by CR. A CR defined service account is discarded (and reported)
 // when it has no name, when its id is outside of the reserved range or
-// when its id or name is already in use. Discarding rather than failing
+// when its id or name is already in use, or when either is owned by
+// a stored service account other than the one declared. Discarding rather than failing
 // ensures that one malformed CR cannot prevent the domain from loading.
 func (d *Tenant) mergeSaResources(
 	seeded, defined []seed.ServiceAccount,
@@ -704,6 +705,10 @@ func (d *Tenant) mergeSaResources(
 	for _, sa := range seeded {
 		idUsed[sa.ID] = true
 		nameUsed[sa.Name] = true
+	}
+	storedIds := make(map[uint]string)
+	for name, m := range stored {
+		storedIds[m.ID] = name
 	}
 	for _, sa := range defined {
 		reason := ""
@@ -718,6 +723,8 @@ func (d *Tenant) mergeSaResources(
 			reason = "name already in use"
 		case d.saOwned(stored, sa):
 			reason = "name owned by another service account"
+		case d.idOwned(storedIds, sa):
+			reason = "id owned by another service account"
 		}
 		if reason != "" {
 			Log.Info(
@@ -746,6 +753,17 @@ func (d *Tenant) mergeSaResources(
 func (d *Tenant) saOwned(stored map[string]ServiceAccount, sa seed.ServiceAccount) (b bool) {
 	m, found := stored[sa.Name]
 	b = found && m.ID != sa.ID
+	return
+}
+
+// idOwned returns true when the id is held by a stored service account
+// with a different name. Without this, a CR listed before the one that
+// holds the id is merged and the patch deletes the stored service account
+// (and its tokens) to make room for it. The controller rejects the same
+// declaration, so restarting must keep the owner the controller chose.
+func (d *Tenant) idOwned(storedIds map[uint]string, sa seed.ServiceAccount) (b bool) {
+	name, found := storedIds[sa.ID]
+	b = found && name != sa.Name
 	return
 }
 
