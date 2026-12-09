@@ -24,8 +24,10 @@ import (
 	"k8s.io/client-go/tools/record"
 	k8s "sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/controller-runtime/pkg/source"
 )
@@ -74,7 +76,10 @@ func Add(mgr manager.Manager, db *gorm.DB) (err error) {
 		Log.Error(err, "")
 		return
 	}
-	// Reconcile the owner when a token Secret is changed or deleted.
+	// Reconcile the owner when a token Secret is deleted or edited. Not
+	// created: the Secret created by the reconcile would otherwise trigger
+	// another pass reading the CR before the status update reaches the
+	// cache. The reconcile never updates the Secret so edits are external.
 	err = cnt.Watch(
 		source.Kind(
 			mgr.GetCache(),
@@ -82,7 +87,15 @@ func Add(mgr manager.Manager, db *gorm.DB) (err error) {
 			handler.TypedEnqueueRequestForOwner[*core.Secret](
 				mgr.GetScheme(),
 				mgr.GetRESTMapper(),
-				&ServiceAccount{})))
+				&ServiceAccount{}),
+			predicate.TypedFuncs[*core.Secret]{
+				CreateFunc: func(event.TypedCreateEvent[*core.Secret]) bool {
+					return false
+				},
+				GenericFunc: func(event.TypedGenericEvent[*core.Secret]) bool {
+					return false
+				},
+			}))
 	if err != nil {
 		Log.Error(err, "")
 		return
@@ -96,6 +109,10 @@ func Add(mgr manager.Manager, db *gorm.DB) (err error) {
 // that has expired and been reaped raise no event for the CR, so they are
 // repaired on the next pass. A deleted Secret is handled by the watch.
 const Resync = 10 * time.Minute
+
+// ConflictRetry is the delay before reconciling again after the status
+// update conflicted with a newer version of the CR.
+const ConflictRetry = time.Second
 
 // Reconciler reconciles serviceAccount CRs.
 type Reconciler struct {
@@ -165,6 +182,12 @@ func (r Reconciler) Reconcile(ctx context.Context, request reconcile.Request) (r
 	if r.statusChanged(&reported, &serviceAccount.Status) {
 		err = r.Status().Update(context.TODO(), serviceAccount)
 		if err != nil {
+			if k8serr.IsConflict(err) {
+				// The CR was read from a cache that has not caught up.
+				// Not an error: the next pass reads the current version.
+				err = nil
+				result.RequeueAfter = ConflictRetry
+			}
 			return
 		}
 	}
