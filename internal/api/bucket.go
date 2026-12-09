@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	pathlib "path"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -77,6 +78,8 @@ func (h BucketHandler) List(ctx *gin.Context) {
 // Create godoc
 // @summary Create a bucket.
 // @description Create a bucket.
+// @description The desired `lifespan` in hours.
+// @description The expiration is ignored (must use lifespan).
 // @tags buckets
 // @accept json
 // @produce json
@@ -90,12 +93,15 @@ func (h BucketHandler) Create(ctx *gin.Context) {
 		_ = ctx.Error(err)
 		return
 	}
+	d := time.Duration(r.Lifespan) * time.Hour
+	expiration := time.Now().Add(d)
+	r.Expiration = &expiration
 	m := r.Model()
 	m.CreateUser = h.BaseHandler.CurrentUser(ctx)
 	result := h.DB(ctx).Create(m)
 	if result.Error != nil {
 		// The directory is created by Bucket.BeforeCreate() and is not
-		// rolled back with the insert. Without this, a failed create
+		// rolled back with the insert. Without this, a failed creation
 		// leaks a directory the reaper cannot find.
 		_ = nas.RmDir(m.Path)
 		_ = ctx.Error(result.Error)

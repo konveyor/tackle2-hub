@@ -5,7 +5,7 @@ id="${1:-1}" # Also the (owner) id used by the sections below.
 path="${2:-/etc/hosts}"
 name="${3:-Test}"
 description="${4:-Test bucket.}"
-expiration="${5:-$(date -u -d '+30 days' +%Y-%m-%dT%H:%M:%SZ)}" # Not reaped until.
+lifespan="24"
 
 echo "______________________ CREATE ______________________"
 curl -X POST ${host}/buckets \
@@ -16,7 +16,7 @@ curl -X POST ${host}/buckets \
 id: ${id}
 name: \"${name}\"
 description: \"${description}\"
-expiration: ${expiration}
+lifespan: ${lifespan}
 "
 
 echo "______________________ BUCKET ______________________"

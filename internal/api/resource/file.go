@@ -1,6 +1,8 @@
 package resource
 
 import (
+	"time"
+
 	"github.com/konveyor/tackle2-hub/internal/model"
 	"github.com/konveyor/tackle2-hub/shared/api"
 )
@@ -15,6 +17,9 @@ func (r *File) With(m *model.File) {
 	r.Path = m.Path
 	r.Encoding = m.Encoding
 	r.Expiration = m.Expiration
+	if m.Expiration != nil {
+		r.Lifespan = int(time.Until(*r.Expiration).Hours())
+	}
 }
 
 // Model builds a model.
