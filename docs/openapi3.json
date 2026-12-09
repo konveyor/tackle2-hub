@@ -110,6 +110,1044 @@
         "x-codegen-request-body-name": "requestedApps"
       }
     },
+    "/agentic/agentruns": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "List all agent runs.",
+        "description": "List all agent runs.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/api.AgentRun"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Create an agent run.",
+        "description": "Create an agent run.",
+        "requestBody": {
+          "description": "AgentRun data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.AgentRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.AgentRun"
+                }
+              }
+            }
+          }
+        },
+        "x-codegen-request-body-name": "run"
+      }
+    },
+    "/agentic/agentruns/{name}": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Get an agent run by name.",
+        "description": "Get an agent run by name.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "AgentRun name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.AgentRun"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Delete an agent run.",
+        "description": "Delete an agent run and its owned resources.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "AgentRun name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        }
+      }
+    },
+    "/agentic/agentruns/{name}/acp": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "WebSocket proxy to agent pod ACP endpoint.",
+        "description": "Upgrades the connection to a WebSocket and proxies frames\nbidirectionally to the agent pod's ACP endpoint. Authenticated\nby a nonce query parameter obtained from POST /agentic/runs/{name}/acp.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "AgentRun name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "nonce",
+            "in": "query",
+            "description": "Single-use nonce",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/agentic/agentruns/{name}/acp/nonce": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Issue a nonce for an ACP WebSocket connection.",
+        "description": "Issues a short-lived, single-use nonce that authorizes\na subsequent WebSocket upgrade to the agent pod's ACP endpoint.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "AgentRun name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agentic/agents": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "List all agents.",
+        "description": "List all agents.",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "description": "Filter: managed:(true|false)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/api.Agent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Create an agent.",
+        "description": "Create an agent.",
+        "requestBody": {
+          "description": "Agent data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.Agent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.Agent"
+                }
+              }
+            }
+          }
+        },
+        "x-codegen-request-body-name": "agent"
+      }
+    },
+    "/agentic/agents/{name}": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Get an agent by name.",
+        "description": "Get an agent by name.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Agent name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.Agent"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Update an agent.",
+        "description": "Update an agent.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Agent name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Agent data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.Agent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        },
+        "x-codegen-request-body-name": "agent"
+      },
+      "delete": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Delete an agent.",
+        "description": "Delete an agent.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Agent name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        }
+      }
+    },
+    "/agentic/gateways": {
+      "get": {
+        "tags": [
+          "gateways"
+        ],
+        "summary": "List all gateways.",
+        "description": "List all gateways.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/api.Gateway"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "gateways"
+        ],
+        "summary": "Create a gateway.",
+        "description": "Create a gateway.",
+        "requestBody": {
+          "description": "Gateway data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.Gateway"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.Gateway"
+                }
+              }
+            }
+          }
+        },
+        "x-codegen-request-body-name": "gateway"
+      }
+    },
+    "/agentic/gateways/{name}": {
+      "get": {
+        "tags": [
+          "gateways"
+        ],
+        "summary": "Get a gateway by name.",
+        "description": "Get a gateway by name.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Gateway name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.Gateway"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "gateways"
+        ],
+        "summary": "Update a gateway.",
+        "description": "Update a gateway.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Gateway name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Gateway data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.Gateway"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        },
+        "x-codegen-request-body-name": "gateway"
+      },
+      "delete": {
+        "tags": [
+          "gateways"
+        ],
+        "summary": "Delete a gateway.",
+        "description": "Delete a gateway.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Gateway name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        }
+      }
+    },
+    "/agentic/skillcollections": {
+      "get": {
+        "tags": [
+          "skillcollections"
+        ],
+        "summary": "List all skill collections.",
+        "description": "List all skill collections.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/api.SkillCollection"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "skillcollections"
+        ],
+        "summary": "Create a skill collection.",
+        "description": "Create a skill collection.",
+        "requestBody": {
+          "description": "SkillCollection data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.SkillCollection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.SkillCollection"
+                }
+              }
+            }
+          }
+        },
+        "x-codegen-request-body-name": "collection"
+      }
+    },
+    "/agentic/skillcollections/{name}": {
+      "get": {
+        "tags": [
+          "skillcollections"
+        ],
+        "summary": "Get a skill collection by name.",
+        "description": "Get a skill collection by name.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "SkillCollection name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.SkillCollection"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "skillcollections"
+        ],
+        "summary": "Update a skill collection.",
+        "description": "Update a skill collection.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "SkillCollection name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "SkillCollection data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.SkillCollection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        },
+        "x-codegen-request-body-name": "collection"
+      },
+      "delete": {
+        "tags": [
+          "skillcollections"
+        ],
+        "summary": "Delete a skill collection.",
+        "description": "Delete a skill collection.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "SkillCollection name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        }
+      }
+    },
+    "/agentic/skills": {
+      "get": {
+        "tags": [
+          "skills"
+        ],
+        "summary": "List all skill cards.",
+        "description": "List all skill cards.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/api.SkillCard"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "skills"
+        ],
+        "summary": "Create a skill card.",
+        "description": "Create a skill card.",
+        "requestBody": {
+          "description": "SkillCard data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.SkillCard"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.SkillCard"
+                }
+              }
+            }
+          }
+        },
+        "x-codegen-request-body-name": "skill"
+      }
+    },
+    "/agentic/skills/{name}": {
+      "get": {
+        "tags": [
+          "skills"
+        ],
+        "summary": "Get a skill card by name.",
+        "description": "Get a skill card by name.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "SkillCard name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.SkillCard"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "skills"
+        ],
+        "summary": "Update a skill card.",
+        "description": "Update a skill card.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "SkillCard name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "SkillCard data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.SkillCard"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        },
+        "x-codegen-request-body-name": "skill"
+      },
+      "delete": {
+        "tags": [
+          "skills"
+        ],
+        "summary": "Delete a skill card.",
+        "description": "Delete a skill card.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "SkillCard name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        }
+      }
+    },
+    "/agentic/workflowruns": {
+      "get": {
+        "tags": [
+          "workflowruns"
+        ],
+        "summary": "List all agent workflow runs.",
+        "description": "List all agent workflow runs.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/api.AgentWorkflowRun"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "workflowruns"
+        ],
+        "summary": "Create an agent workflow run.",
+        "description": "Create an agent workflow run.",
+        "requestBody": {
+          "description": "AgentWorkflowRun data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.AgentWorkflowRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.AgentWorkflowRun"
+                }
+              }
+            }
+          }
+        },
+        "x-codegen-request-body-name": "run"
+      }
+    },
+    "/agentic/workflowruns/{name}": {
+      "get": {
+        "tags": [
+          "workflowruns"
+        ],
+        "summary": "Get an agent workflow run by name.",
+        "description": "Get an agent workflow run by name.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "AgentWorkflowRun name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.AgentWorkflowRun"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "workflowruns"
+        ],
+        "summary": "Delete an agent workflow run.",
+        "description": "Delete an agent workflow run and its owned stage runs.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "AgentWorkflowRun name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        }
+      }
+    },
+    "/agentic/workflows": {
+      "get": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "List all agent workflows.",
+        "description": "List all agent workflows.",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "description": "Filter: managed:(true|false)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/api.AgentWorkflow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Create an agent workflow.",
+        "description": "Create an agent workflow.",
+        "requestBody": {
+          "description": "AgentWorkflow data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.AgentWorkflow"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.AgentWorkflow"
+                }
+              }
+            }
+          }
+        },
+        "x-codegen-request-body-name": "workflow"
+      }
+    },
+    "/agentic/workflows/{name}": {
+      "get": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Get an agent workflow by name.",
+        "description": "Get an agent workflow by name.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "AgentWorkflow name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.AgentWorkflow"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Update an agent workflow.",
+        "description": "Update an agent workflow.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "AgentWorkflow name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "AgentWorkflow data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/api.AgentWorkflow"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        },
+        "x-codegen-request-body-name": "workflow"
+      },
+      "delete": {
+        "tags": [
+          "workflows"
+        ],
+        "summary": "Delete an agent workflow.",
+        "description": "Delete an agent workflow.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "AgentWorkflow name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        }
+      }
+    },
     "/analyses": {
       "get": {
         "tags": [
@@ -2724,7 +3762,7 @@
           "tokens"
         ],
         "summary": "Delete a token.",
-        "description": "Delete a token.",
+        "description": "Delete a token and its associated grant.",
         "parameters": [
           {
             "name": "id",
@@ -2856,7 +3894,7 @@
           "buckets"
         ],
         "summary": "List all buckets.",
-        "description": "List all buckets.",
+        "description": "List all buckets.\nfilters:\n- name",
         "responses": {
           "200": {
             "description": "OK",
@@ -2878,18 +3916,18 @@
           "buckets"
         ],
         "summary": "Create a bucket.",
-        "description": "Create a bucket.",
-        "parameters": [
-          {
-            "name": "name",
-            "in": "path",
-            "description": "Bucket name",
-            "required": true,
-            "schema": {
-              "type": "string"
+        "description": "Create a bucket.\nThe desired `lifespan` in hours.\nThe expiration is ignored (must use lifespan).",
+        "requestBody": {
+          "description": "Bucket data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/github_com_konveyor_tackle2-hub_internal_api.Bucket"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": "Created",
@@ -2901,7 +3939,8 @@
               }
             }
           }
-        }
+        },
+        "x-codegen-request-body-name": "bucket"
       }
     },
     "/buckets/{id}": {
@@ -2934,6 +3973,42 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "buckets"
+        ],
+        "summary": "Update a bucket.",
+        "description": "Update a bucket.\nThe name and description are updated.\nThe expiration is calculated as now + `lifespan` (hours) and replaces\nthe current expiration. The expiration in the request is ignored.\nA `lifespan` of 0 (or omitted) releases the bucket for reaping.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Bucket ID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Bucket data",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/github_com_konveyor_tackle2-hub_internal_api.Bucket"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "content": {}
+          }
+        },
+        "x-codegen-request-body-name": "bucket"
       },
       "delete": {
         "tags": [
@@ -8107,6 +9182,94 @@
   },
   "components": {
     "schemas": {
+      "api.Agent": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources\n+optional"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds\n+optional"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/v1.ObjectMeta"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/v1alpha1.AgentSpec"
+          },
+          "status": {
+            "$ref": "#/components/schemas/v1alpha1.AgentStatus"
+          }
+        }
+      },
+      "api.AgentRun": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources\n+optional"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds\n+optional"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/v1.ObjectMeta"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/v1alpha1.AgentRunSpec"
+          },
+          "status": {
+            "$ref": "#/components/schemas/v1alpha1.AgentRunStatus"
+          }
+        }
+      },
+      "api.AgentWorkflow": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources\n+optional"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds\n+optional"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/v1.ObjectMeta"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/v1alpha1.AgentWorkflowSpec"
+          },
+          "status": {
+            "$ref": "#/components/schemas/v1alpha1.AgentWorkflowStatus"
+          }
+        }
+      },
+      "api.AgentWorkflowRun": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources\n+optional"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds\n+optional"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/v1.ObjectMeta"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/v1alpha1.AgentWorkflowRunSpec"
+          },
+          "status": {
+            "$ref": "#/components/schemas/v1alpha1.AgentWorkflowRunStatus"
+          }
+        }
+      },
       "api.Answer": {
         "type": "object",
         "properties": {
@@ -8267,6 +9430,28 @@
           }
         }
       },
+      "api.Gateway": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources\n+optional"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds\n+optional"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/v1.ObjectMeta"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/v1alpha1.GatewaySpec"
+          },
+          "status": {
+            "$ref": "#/components/schemas/v1alpha1.GatewayStatus"
+          }
+        }
+      },
       "api.InExList": {
         "type": "object",
         "properties": {
@@ -8355,6 +9540,50 @@
           }
         }
       },
+      "api.SkillCard": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources\n+optional"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds\n+optional"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/v1.ObjectMeta"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/v1alpha1.SkillCardSpec"
+          },
+          "status": {
+            "$ref": "#/components/schemas/v1alpha1.SkillCardStatus"
+          }
+        }
+      },
+      "api.SkillCollection": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources\n+optional"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds\n+optional"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/v1.ObjectMeta"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/v1alpha1.SkillCollectionSpec"
+          },
+          "status": {
+            "$ref": "#/components/schemas/v1alpha1.SkillCollectionStatus"
+          }
+        }
+      },
       "api.TargetLabel": {
         "type": "object",
         "properties": {
@@ -8420,6 +9649,43 @@
           },
           "scope": {
             "$ref": "#/components/schemas/api.ApScope"
+          },
+          "updateTime": {
+            "type": "string"
+          },
+          "updateUser": {
+            "type": "string"
+          }
+        }
+      },
+      "github_com_konveyor_tackle2-hub_internal_api.Bucket": {
+        "type": "object",
+        "properties": {
+          "createTime": {
+            "type": "string"
+          },
+          "createUser": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expiration": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "lifespan": {
+            "maximum": 87600,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
           },
           "updateTime": {
             "type": "string"
@@ -8512,6 +9778,9 @@
         ],
         "type": "object",
         "properties": {
+          "caCert": {
+            "type": "string"
+          },
           "createTime": {
             "type": "string"
           },
@@ -9604,11 +10873,22 @@
           "createUser": {
             "type": "string"
           },
+          "description": {
+            "type": "string"
+          },
           "expiration": {
             "type": "string"
           },
           "id": {
             "type": "integer"
+          },
+          "lifespan": {
+            "maximum": 87600,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
           },
           "path": {
             "type": "string"
@@ -9824,6 +11104,9 @@
             "type": "string"
           },
           "id": {
+            "type": "integer"
+          },
+          "lifespan": {
             "type": "integer"
           },
           "name": {
@@ -12164,6 +13447,1361 @@
           },
           "runAsUserName": {
             "type": "string"
+          }
+        }
+      },
+      "k8s_io_apimachinery_pkg_apis_meta_v1.ConditionStatus": {
+        "type": "string",
+        "enum": [
+          "True",
+          "False",
+          "Unknown"
+        ],
+        "x-enum-varnames": [
+          "ConditionTrue",
+          "ConditionFalse",
+          "ConditionUnknown"
+        ]
+      },
+      "resource.Quantity": {
+        "type": "object",
+        "properties": {
+          "Format": {
+            "type": "string",
+            "enum": [
+              "DecimalExponent",
+              "BinarySI",
+              "DecimalSI"
+            ],
+            "x-enum-descriptions": [
+              "e.g., 12e6",
+              "e.g., 12Mi (12 * 2^20)",
+              "e.g., 12M  (12 * 10^6)"
+            ],
+            "x-enum-varnames": [
+              "DecimalExponent",
+              "BinarySI",
+              "DecimalSI"
+            ],
+            "x-enum-comments": {
+              "BinarySI": "e.g., 12Mi (12 * 2^20)",
+              "DecimalExponent": "e.g., 12e6",
+              "DecimalSI": "e.g., 12M  (12 * 10^6)"
+            }
+          }
+        }
+      },
+      "runtime.RawExtension": {
+        "type": "object"
+      },
+      "v1.Condition": {
+        "type": "object",
+        "properties": {
+          "lastTransitionTime": {
+            "type": "string",
+            "description": "lastTransitionTime is the last time the condition transitioned from one status to another.\nThis should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.\n+required\n+kubebuilder:validation:Required\n+kubebuilder:validation:Type=string\n+kubebuilder:validation:Format=date-time"
+          },
+          "message": {
+            "type": "string",
+            "description": "message is a human readable message indicating details about the transition.\nThis may be an empty string.\n+required\n+kubebuilder:validation:Required\n+kubebuilder:validation:MaxLength=32768"
+          },
+          "observedGeneration": {
+            "type": "integer",
+            "description": "observedGeneration represents the .metadata.generation that the condition was set based upon.\nFor instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date\nwith respect to the current state of the instance.\n+optional\n+kubebuilder:validation:Minimum=0"
+          },
+          "reason": {
+            "type": "string",
+            "description": "reason contains a programmatic identifier indicating the reason for the condition's last transition.\nProducers of specific condition types may define expected values and meanings for this field,\nand whether the values are considered a guaranteed API.\nThe value should be a CamelCase string.\nThis field may not be empty.\n+required\n+kubebuilder:validation:Required\n+kubebuilder:validation:MaxLength=1024\n+kubebuilder:validation:MinLength=1\n+kubebuilder:validation:Pattern=`^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$`"
+          },
+          "status": {
+            "type": "object",
+            "description": "status of the condition, one of True, False, Unknown.\n+required\n+kubebuilder:validation:Required\n+kubebuilder:validation:Enum=True;False;Unknown",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/k8s_io_apimachinery_pkg_apis_meta_v1.ConditionStatus"
+              }
+            ]
+          },
+          "type": {
+            "type": "string",
+            "description": "type of condition in CamelCase or in foo.example.com/CamelCase.\n---\nMany .condition.type values are consistent across resources like Available, but because arbitrary conditions can be\nuseful (see .node.status.conditions), the ability to deconflict is important.\nThe regex it matches is (dns1123SubdomainFmt/)?(qualifiedNameFmt)\n+required\n+kubebuilder:validation:Required\n+kubebuilder:validation:Pattern=`^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$`\n+kubebuilder:validation:MaxLength=316"
+          }
+        }
+      },
+      "v1.ConfigMapEnvSource": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names\n+optional\n+default=\"\"\n+kubebuilder:default=\"\"\nTODO: Drop `kubebuilder:default` when controller-gen doesn't need it https://github.com/kubernetes-sigs/kubebuilder/issues/3896."
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "Specify whether the ConfigMap must be defined\n+optional"
+          }
+        }
+      },
+      "v1.ConfigMapKeySelector": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The key to select."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names\n+optional\n+default=\"\"\n+kubebuilder:default=\"\"\nTODO: Drop `kubebuilder:default` when controller-gen doesn't need it https://github.com/kubernetes-sigs/kubebuilder/issues/3896."
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "Specify whether the ConfigMap or its key must be defined\n+optional"
+          }
+        }
+      },
+      "v1.EnvFromSource": {
+        "type": "object",
+        "properties": {
+          "configMapRef": {
+            "type": "object",
+            "description": "The ConfigMap to select from\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.ConfigMapEnvSource"
+              }
+            ]
+          },
+          "prefix": {
+            "type": "string",
+            "description": "Optional text to prepend to the name of each environment variable.\nMay consist of any printable ASCII characters except '='.\n+optional"
+          },
+          "secretRef": {
+            "type": "object",
+            "description": "The Secret to select from\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.SecretEnvSource"
+              }
+            ]
+          }
+        }
+      },
+      "v1.EnvVar": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the environment variable.\nMay consist of any printable ASCII characters except '='."
+          },
+          "value": {
+            "type": "string",
+            "description": "Variable references $(VAR_NAME) are expanded\nusing the previously defined environment variables in the container and\nany service environment variables. If a variable cannot be resolved,\nthe reference in the input string will be unchanged. Double $$ are reduced\nto a single $, which allows for escaping the $(VAR_NAME) syntax: i.e.\n\"$$(VAR_NAME)\" will produce the string literal \"$(VAR_NAME)\".\nEscaped references will never be expanded, regardless of whether the variable\nexists or not.\nDefaults to \"\".\n+optional"
+          },
+          "valueFrom": {
+            "type": "object",
+            "description": "Source for the environment variable's value. Cannot be used if value is not empty.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.EnvVarSource"
+              }
+            ]
+          }
+        }
+      },
+      "v1.EnvVarSource": {
+        "type": "object",
+        "properties": {
+          "configMapKeyRef": {
+            "type": "object",
+            "description": "Selects a key of a ConfigMap.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.ConfigMapKeySelector"
+              }
+            ]
+          },
+          "fieldRef": {
+            "type": "object",
+            "description": "Selects a field of the pod: supports metadata.name, metadata.namespace, `metadata.labels['<KEY>']`, `metadata.annotations['<KEY>']`,\nspec.nodeName, spec.serviceAccountName, status.hostIP, status.podIP, status.podIPs.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.ObjectFieldSelector"
+              }
+            ]
+          },
+          "fileKeyRef": {
+            "type": "object",
+            "description": "FileKeyRef selects a key of the env file.\nRequires the EnvFiles feature gate to be enabled.\n\n+featureGate=EnvFiles\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.FileKeySelector"
+              }
+            ]
+          },
+          "resourceFieldRef": {
+            "type": "object",
+            "description": "Selects a resource of the container: only resources limits and requests\n(limits.cpu, limits.memory, limits.ephemeral-storage, requests.cpu, requests.memory and requests.ephemeral-storage) are currently supported.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.ResourceFieldSelector"
+              }
+            ]
+          },
+          "secretKeyRef": {
+            "type": "object",
+            "description": "Selects a key of a secret in the pod's namespace\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.SecretKeySelector"
+              }
+            ]
+          }
+        }
+      },
+      "v1.FieldsV1": {
+        "type": "object"
+      },
+      "v1.FileKeySelector": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The key within the env file. An invalid key will prevent the pod from starting.\nThe keys defined within a source may consist of any printable ASCII characters except '='.\nDuring Alpha stage of the EnvFiles feature gate, the key size is limited to 128 characters.\n+required"
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "Specify whether the file or its key must be defined. If the file or key\ndoes not exist, then the env var is not published.\nIf optional is set to true and the specified key does not exist,\nthe environment variable will not be set in the Pod's containers.\n\nIf optional is set to false and the specified key does not exist,\nan error will be returned during Pod creation.\n+optional\n+default=false"
+          },
+          "path": {
+            "type": "string",
+            "description": "The path within the volume from which to select the file.\nMust be relative and may not contain the '..' path or start with '..'.\n+required"
+          },
+          "volumeName": {
+            "type": "string",
+            "description": "The name of the volume mount containing the env file.\n+required"
+          }
+        }
+      },
+      "v1.KeyToPath": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "key is the key to project."
+          },
+          "mode": {
+            "type": "integer",
+            "description": "mode is Optional: mode bits used to set permissions on this file.\nMust be an octal value between 0000 and 0777 or a decimal value between 0 and 511.\nYAML accepts both octal and decimal values, JSON requires decimal values for mode bits.\nIf not specified, the volume defaultMode will be used.\nThis might be in conflict with other options that affect the file\nmode, like fsGroup, and the result can be other mode bits set.\n+optional"
+          },
+          "path": {
+            "type": "string",
+            "description": "path is the relative path of the file to map the key to.\nMay not be an absolute path.\nMay not contain the path element '..'.\nMay not start with the string '..'."
+          }
+        }
+      },
+      "v1.LocalObjectReference": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names\n+optional\n+default=\"\"\n+kubebuilder:default=\"\"\nTODO: Drop `kubebuilder:default` when controller-gen doesn't need it https://github.com/kubernetes-sigs/kubebuilder/issues/3896."
+          }
+        }
+      },
+      "v1.ManagedFieldsEntry": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "description": "APIVersion defines the version of this resource that this field set\napplies to. The format is \"group/version\" just like the top-level\nAPIVersion field. It is necessary to track the version of a field\nset because it cannot be automatically converted."
+          },
+          "fieldsType": {
+            "type": "string",
+            "description": "FieldsType is the discriminator for the different fields format and version.\nThere is currently only one possible value: \"FieldsV1\""
+          },
+          "fieldsV1": {
+            "type": "object",
+            "description": "FieldsV1 holds the first JSON version format as described in the \"FieldsV1\" type.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.FieldsV1"
+              }
+            ]
+          },
+          "manager": {
+            "type": "string",
+            "description": "Manager is an identifier of the workflow managing these fields."
+          },
+          "operation": {
+            "type": "object",
+            "description": "Operation is the type of operation which lead to this ManagedFieldsEntry being created.\nThe only valid values for this field are 'Apply' and 'Update'.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.ManagedFieldsOperationType"
+              }
+            ]
+          },
+          "subresource": {
+            "type": "string",
+            "description": "Subresource is the name of the subresource used to update that object, or\nempty string if the object was updated through the main resource. The\nvalue of this field is used to distinguish between managers, even if they\nshare the same name. For example, a status update will be distinct from a\nregular update using the same manager name.\nNote that the APIVersion field is not related to the Subresource field and\nit always corresponds to the version of the main resource."
+          },
+          "time": {
+            "type": "string",
+            "description": "Time is the timestamp of when the ManagedFields entry was added. The\ntimestamp will also be updated if a field is added, the manager\nchanges any of the owned fields value or removes a field. The\ntimestamp does not update when a field is removed from the entry\nbecause another manager took it over.\n+optional"
+          }
+        }
+      },
+      "v1.ManagedFieldsOperationType": {
+        "type": "string",
+        "enum": [
+          "Apply",
+          "Update"
+        ],
+        "x-enum-varnames": [
+          "ManagedFieldsOperationApply",
+          "ManagedFieldsOperationUpdate"
+        ]
+      },
+      "v1.ObjectFieldSelector": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "description": "Version of the schema the FieldPath is written in terms of, defaults to \"v1\".\n+optional"
+          },
+          "fieldPath": {
+            "type": "string",
+            "description": "Path of the field to select in the specified API version."
+          }
+        }
+      },
+      "v1.ObjectMeta": {
+        "type": "object",
+        "properties": {
+          "annotations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Annotations is an unstructured key value map stored with a resource that may be\nset by external tools to store and retrieve arbitrary metadata. They are not\nqueryable and should be preserved when modifying objects.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations\n+optional"
+          },
+          "creationTimestamp": {
+            "type": "string",
+            "description": "CreationTimestamp is a timestamp representing the server time when this object was\ncreated. It is not guaranteed to be set in happens-before order across separate operations.\nClients may not set this value. It is represented in RFC3339 form and is in UTC.\n\nPopulated by the system.\nRead-only.\nNull for lists.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata\n+optional"
+          },
+          "deletionGracePeriodSeconds": {
+            "type": "integer",
+            "description": "Number of seconds allowed for this object to gracefully terminate before\nit will be removed from the system. Only set when deletionTimestamp is also set.\nMay only be shortened.\nRead-only.\n+optional"
+          },
+          "deletionTimestamp": {
+            "type": "string",
+            "description": "DeletionTimestamp is RFC 3339 date and time at which this resource will be deleted. This\nfield is set by the server when a graceful deletion is requested by the user, and is not\ndirectly settable by a client. The resource is expected to be deleted (no longer visible\nfrom resource lists, and not reachable by name) after the time in this field, once the\nfinalizers list is empty. As long as the finalizers list contains items, deletion is blocked.\nOnce the deletionTimestamp is set, this value may not be unset or be set further into the\nfuture, although it may be shortened or the resource may be deleted prior to this time.\nFor example, a user may request that a pod is deleted in 30 seconds. The Kubelet will react\nby sending a graceful termination signal to the containers in the pod. After that 30 seconds,\nthe Kubelet will send a hard termination signal (SIGKILL) to the container and after cleanup,\nremove the pod from the API. In the presence of network partitions, this object may still\nexist after this timestamp, until an administrator or automated process can determine the\nresource is fully terminated.\nIf not set, graceful deletion of the object has not been requested.\n\nPopulated by the system when a graceful deletion is requested.\nRead-only.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata\n+optional"
+          },
+          "finalizers": {
+            "type": "array",
+            "description": "Must be empty before the object is deleted from the registry. Each entry\nis an identifier for the responsible component that will remove the entry\nfrom the list. If the deletionTimestamp of the object is non-nil, entries\nin this list can only be removed.\nFinalizers may be processed and removed in any order.  Order is NOT enforced\nbecause it introduces significant risk of stuck finalizers.\nfinalizers is a shared field, any actor with permission can reorder it.\nIf the finalizer list is processed in order, then this can lead to a situation\nin which the component responsible for the first finalizer in the list is\nwaiting for a signal (field value, external system, or other) produced by a\ncomponent responsible for a finalizer later in the list, resulting in a deadlock.\nWithout enforced ordering finalizers are free to order amongst themselves and\nare not vulnerable to ordering changes in the list.\n+optional\n+patchStrategy=merge\n+listType=set",
+            "items": {
+              "type": "string"
+            }
+          },
+          "generateName": {
+            "type": "string",
+            "description": "GenerateName is an optional prefix, used by the server, to generate a unique\nname ONLY IF the Name field has not been provided.\nIf this field is used, the name returned to the client will be different\nthan the name passed. This value will also be combined with a unique suffix.\nThe provided value has the same validation rules as the Name field,\nand may be truncated by the length of the suffix required to make the value\nunique on the server.\n\nIf this field is specified and the generated name exists, the server will return a 409.\n\nApplied only if Name is not specified.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#idempotency\n+optional"
+          },
+          "generation": {
+            "type": "integer",
+            "description": "A sequence number representing a specific generation of the desired state.\nPopulated by the system. Read-only.\n+optional"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Map of string keys and values that can be used to organize and categorize\n(scope and select) objects. May match selectors of replication controllers\nand services.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels\n+optional"
+          },
+          "managedFields": {
+            "type": "array",
+            "description": "ManagedFields maps workflow-id and version to the set of fields\nthat are managed by that workflow. This is mostly for internal\nhousekeeping, and users typically shouldn't need to set or\nunderstand this field. A workflow can be the user's name, a\ncontroller's name, or the name of a specific apply path like\n\"ci-cd\". The set of fields is always in the version that the\nworkflow used when modifying the object.\n\n+optional\n+listType=atomic",
+            "items": {
+              "$ref": "#/components/schemas/v1.ManagedFieldsEntry"
+            }
+          },
+          "name": {
+            "type": "string",
+            "description": "Name must be unique within a namespace. Is required when creating resources, although\nsome resources may allow a client to request the generation of an appropriate name\nautomatically. Name is primarily intended for creation idempotence and configuration\ndefinition.\nCannot be updated.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names#names\n+optional"
+          },
+          "namespace": {
+            "type": "string",
+            "description": "Namespace defines the space within which each name must be unique. An empty namespace is\nequivalent to the \"default\" namespace, but \"default\" is the canonical representation.\nNot all objects are required to be scoped to a namespace - the value of this field for\nthose objects will be empty.\n\nMust be a DNS_LABEL.\nCannot be updated.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces\n+optional"
+          },
+          "ownerReferences": {
+            "type": "array",
+            "description": "List of objects depended by this object. If ALL objects in the list have\nbeen deleted, this object will be garbage collected. If this object is managed by a controller,\nthen an entry in this list will point to this controller, with the controller field set to true.\nThere cannot be more than one managing controller.\n+optional\n+patchMergeKey=uid\n+patchStrategy=merge\n+listType=map\n+listMapKey=uid",
+            "items": {
+              "$ref": "#/components/schemas/v1.OwnerReference"
+            }
+          },
+          "resourceVersion": {
+            "type": "string",
+            "description": "An opaque value that represents the internal version of this object that can\nbe used by clients to determine when objects have changed. May be used for optimistic\nconcurrency, change detection, and the watch operation on a resource or set of resources.\nClients must treat these values as opaque and passed unmodified back to the server.\nThey may only be valid for a particular resource or set of resources.\n\nPopulated by the system.\nRead-only.\nValue must be treated as opaque by clients and .\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#concurrency-control-and-consistency\n+optional"
+          },
+          "selfLink": {
+            "type": "string",
+            "description": "Deprecated: selfLink is a legacy read-only field that is no longer populated by the system.\n+optional"
+          },
+          "uid": {
+            "type": "string",
+            "description": "UID is the unique in time and space value for this object. It is typically generated by\nthe server on successful creation of a resource and is not allowed to change on PUT\noperations.\n\nPopulated by the system.\nRead-only.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names#uids\n+optional"
+          }
+        }
+      },
+      "v1.OwnerReference": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string",
+            "description": "API version of the referent."
+          },
+          "blockOwnerDeletion": {
+            "type": "boolean",
+            "description": "If true, AND if the owner has the \"foregroundDeletion\" finalizer, then\nthe owner cannot be deleted from the key-value store until this\nreference is removed.\nSee https://kubernetes.io/docs/concepts/architecture/garbage-collection/#foreground-deletion\nfor how the garbage collector interacts with this field and enforces the foreground deletion.\nDefaults to false.\nTo set this field, a user needs \"delete\" permission of the owner,\notherwise 422 (Unprocessable Entity) will be returned.\n+optional"
+          },
+          "controller": {
+            "type": "boolean",
+            "description": "If true, this reference points to the managing controller.\n+optional"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind of the referent.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the referent.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names#names"
+          },
+          "uid": {
+            "type": "string",
+            "description": "UID of the referent.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names#uids"
+          }
+        }
+      },
+      "v1.ResourceFieldSelector": {
+        "type": "object",
+        "properties": {
+          "containerName": {
+            "type": "string",
+            "description": "Container name: required for volumes, optional for env vars\n+optional"
+          },
+          "divisor": {
+            "type": "object",
+            "description": "Specifies the output format of the exposed resources, defaults to \"1\"\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/resource.Quantity"
+              }
+            ]
+          },
+          "resource": {
+            "type": "string",
+            "description": "Required: resource to select"
+          }
+        }
+      },
+      "v1.SecretEnvSource": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names\n+optional\n+default=\"\"\n+kubebuilder:default=\"\"\nTODO: Drop `kubebuilder:default` when controller-gen doesn't need it https://github.com/kubernetes-sigs/kubebuilder/issues/3896."
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "Specify whether the Secret must be defined\n+optional"
+          }
+        }
+      },
+      "v1.SecretKeySelector": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The key of the secret to select from.  Must be a valid secret key."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names\n+optional\n+default=\"\"\n+kubebuilder:default=\"\"\nTODO: Drop `kubebuilder:default` when controller-gen doesn't need it https://github.com/kubernetes-sigs/kubebuilder/issues/3896."
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "Specify whether the Secret or its key must be defined\n+optional"
+          }
+        }
+      },
+      "v1alpha1.AgentGatewayRef": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "Ref is the name of a Gateway CR in the same namespace.\n+kubebuilder:validation:MinLength=1"
+          }
+        }
+      },
+      "v1alpha1.AgentRunPhase": {
+        "type": "string",
+        "enum": [
+          "Pending",
+          "Running",
+          "Succeeded",
+          "Failed"
+        ],
+        "x-enum-varnames": [
+          "AgentRunPhasePending",
+          "AgentRunPhaseRunning",
+          "AgentRunPhaseSucceeded",
+          "AgentRunPhaseFailed"
+        ]
+      },
+      "v1alpha1.AgentRunSpec": {
+        "type": "object",
+        "properties": {
+          "agentRef": {
+            "type": "string",
+            "description": "AgentRef is the name of the Agent CR to execute.\n+kubebuilder:validation:MinLength=1"
+          },
+          "env": {
+            "type": "array",
+            "description": "Env is a list of additional environment variables to set in the\nSandbox container. Passed through to the Sandbox unchanged.\n+optional",
+            "items": {
+              "$ref": "#/components/schemas/v1.EnvVar"
+            }
+          },
+          "envFrom": {
+            "type": "array",
+            "description": "EnvFrom is a list of sources to populate environment variables in\nthe Sandbox container. Passed through to the Sandbox unchanged.\n+optional",
+            "items": {
+              "$ref": "#/components/schemas/v1.EnvFromSource"
+            }
+          },
+          "execution": {
+            "type": "object",
+            "description": "Execution carries the resolved supervision mode and budget limits\nfor this run. For a standalone run these are set by the run\ncreator (mode) and default from the Agent (limits). For a workflow\nstage the AgentWorkflowRun controller stamps the stage-resolved\nvalues here (ADR 0018). Unset fields resolve against the Agent's\nExecution defaults; mode resolves to auto when unset everywhere.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.ExecutionSpec"
+              }
+            ]
+          },
+          "fileMounts": {
+            "type": "array",
+            "description": "FileMounts attaches Secrets or ConfigMaps into the Sandbox\ncontainer as read-only files, for config or credentials a skill or\ntool reads from disk rather than from the environment. Each\nmountPath is validated against the controller-managed mounts and the\nrun fails terminally (InvalidFileMounts) if any collides.\n+optional\n+listType=map\n+listMapKey=mountPath",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.FileMount"
+            }
+          },
+          "gateway": {
+            "type": "string",
+            "description": "Gateway selects the Gateway (provider/model combination) for this\nrun. When the referenced Agent declares gateways it must be one of\nthem; when the Agent declares none, any Ready Gateway may be named.\nMay be omitted only when the Agent declares exactly one gateway, which\nis then used by default.\n+optional\n+kubebuilder:validation:MinLength=1"
+          },
+          "gitConfig": {
+            "type": "object",
+            "description": "GitConfig overrides the Agent's git commit identity for this run.\nWhen set it replaces the Agent's GitConfig wholesale (name and email\ntogether); when unset the run uses the Agent's identity, then the\nharness default.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.GitConfig"
+              }
+            ]
+          },
+          "instructions": {
+            "type": "string",
+            "description": "Instructions are task-specific instructions for this run.\nComposed with the Agent's prompt at execution time. Supports\n$(agent.<name>) / $(workflow.<name>) substitution.\n+optional"
+          },
+          "params": {
+            "type": "array",
+            "description": "Params supplies values for the Agent's declared parameters.\nResolved values are written to /run/konveyor/params.json in the\nSandbox (see ADR 0009); they are not injected as env vars.\n+optional\n+listType=map\n+listMapKey=name",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.ParamValue"
+            }
+          },
+          "startupDeadlineSeconds": {
+            "type": "integer",
+            "description": "StartupDeadlineSeconds bounds how long a run may take to reach a\nrunning state before the controller fails it, guarding against pods\nthat never start — stuck unschedulable or on a slow image pull.\nMeasured from Sandbox creation. Fatal pod errors (ImagePullBackOff,\nCrashLoopBackOff, InvalidImageName, CreateContainerConfigError) fail\nthe run immediately regardless of this deadline. 0 or unset uses the\ncontroller default (--agentrun-startup-deadline); when neither is\nset, no deadline is enforced and only fatal pod errors fail the run.\n+optional\n+kubebuilder:validation:Minimum=0"
+          },
+          "ttlSecondsAfterFinished": {
+            "type": "integer",
+            "description": "TTLSecondsAfterFinished limits the lifetime of an AgentRun that has\nreached a terminal phase (Succeeded or Failed), mirroring Job's\nttlSecondsAfterFinished. When set, the controller deletes the run this\nmany seconds after it finished — cascading to everything it owns\n(Sandbox, pod, per-run ConfigMaps/Secrets) via owner references — so\nterminal runs do not accumulate. Zero deletes as soon as the run\nfinishes. When unset, the run is kept until deleted manually, unless the\ncontroller is configured with a default TTL.\n+optional\n+kubebuilder:validation:Minimum=0"
+          },
+          "workflowParams": {
+            "type": "object",
+            "description": "WorkflowParams carries the resolved, type-coerced workflow-level\nparameters for a stage run, as a JSON object stamped by the\nAgentWorkflowRun controller (ADR 0018). The AgentRun controller\nwrites it verbatim to the \"workflow\" section of params.json and\nuses its values for $(workflow.<name>) substitution. Empty for\nstandalone runs. Coercion happens in the workflow controller,\nwhich owns the AgentWorkflow param declarations.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/runtime.RawExtension"
+              }
+            ]
+          }
+        }
+      },
+      "v1alpha1.AgentRunStatus": {
+        "type": "object",
+        "properties": {
+          "completionTime": {
+            "type": "string",
+            "description": "CompletionTime is the time the Sandbox finished.\n+optional"
+          },
+          "conditions": {
+            "type": "array",
+            "description": "Conditions represent the latest available observations of the\nAgentRun's state. Ready tracks the run's overall outcome (False\nwhile in progress with the current step as its reason, True on\nsuccess); ACPReady tracks whether the agent's ACP endpoint accepts\nconnections (see AgentRunConditionACPReady). Succeeded is the\nterminal outcome (see AgentRunConditionSucceeded): Unknown while\nrunning, True on clean completion, False with a reason\n(Failed, LimitReached) otherwise.\n+optional\n+listType=map\n+listMapKey=type",
+            "items": {
+              "$ref": "#/components/schemas/v1.Condition"
+            }
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Duration is the wall-clock duration of the run in seconds.\n+optional"
+          },
+          "observedGeneration": {
+            "type": "integer",
+            "description": "ObservedGeneration is the most recent generation observed by the controller.\n+optional"
+          },
+          "phase": {
+            "type": "object",
+            "description": "Phase is the current phase of the AgentRun. Running means the sandbox\npod is running (the agent process is executing); it says nothing about\nwhether the agent's ACP endpoint accepts connections yet — that is the\nACPReady condition. A run whose pod finishes before the controller\nobserves it running may go straight from Pending to a terminal phase.\n+kubebuilder:default=Pending\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.AgentRunPhase"
+              }
+            ]
+          },
+          "sandboxName": {
+            "type": "string",
+            "description": "SandboxName is the name of the Sandbox CR created for this run.\n+optional"
+          },
+          "secretKeyRef": {
+            "type": "object",
+            "description": "SecretKeyRef references a Secret containing the ACP authentication key\nfor connecting to the agent's ACP endpoint. The harness generates\na random key per run and stores it in this Secret.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1.LocalObjectReference"
+              }
+            ]
+          },
+          "startTime": {
+            "type": "string",
+            "description": "StartTime is the time the sandbox pod started running (the Sandbox\ncreation time if the pod finished before the controller saw it run).\n+optional"
+          },
+          "terminationData": {
+            "type": "object",
+            "description": "TerminationData is the raw JSON the harness wrote to the pod's\ntermination message (/dev/termination-log) on exit — typically a\nusage/cost report. The controller copies it verbatim and never\ninterprets it; platform-specific UIs read the harness's schema\n(ADR 0011/0018). Absent if the harness wrote nothing parseable.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/runtime.RawExtension"
+              }
+            ]
+          }
+        }
+      },
+      "v1alpha1.AgentSkillCardRef": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "Ref is the name of a SkillCard CR in the same namespace.\n+kubebuilder:validation:MinLength=1"
+          }
+        }
+      },
+      "v1alpha1.AgentSkillCollectionRef": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "Ref is the name of a SkillCollection CR in the same namespace.\n+kubebuilder:validation:MinLength=1"
+          }
+        }
+      },
+      "v1alpha1.AgentSpec": {
+        "type": "object",
+        "properties": {
+          "execution": {
+            "type": "object",
+            "description": "Execution declares the default budget limits (maxTurns, maxCost)\nfor runs of this Agent. Runs and workflow stages may override\nthese; the AgentRun carries the resolved values (ADR 0018). The\nAgent does not declare mode — mode is an execution-time concern set\non the AgentRun or stage (ADR 0011/0018).\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.ExecutionLimits"
+              }
+            ]
+          },
+          "gateways": {
+            "type": "array",
+            "description": "Gateways is the set of gateways (provider/model combinations)\navailable for runs. It is a presence-gated curation constraint:\nwhen populated, an AgentRun's selected gateway must be one of these\n(letting an architect lock an Agent to specific gateways); when empty\nor omitted, the controller constrains nothing and the AgentRun must\nname a gateway itself. An Agent with no gateways is a valid template\nthat becomes Ready — the GatewayConfigured condition reports whether\na gateway is declared, for the UI to surface not-runnable state.\n+optional\n+listType=map\n+listMapKey=ref",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.AgentGatewayRef"
+            }
+          },
+          "gitConfig": {
+            "type": "object",
+            "description": "GitConfig sets the default git commit identity for the agent's\ncommits. An AgentRun may override it per run. When unset, commits\nuse the harness default identity.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.GitConfig"
+              }
+            ]
+          },
+          "image": {
+            "type": "string",
+            "description": "Image is the container image carrying the agent runtime and toolchains.\n+kubebuilder:validation:MinLength=1"
+          },
+          "params": {
+            "type": "array",
+            "description": "Params declares the typed parameters this Agent accepts.\n+optional\n+listType=map\n+listMapKey=name",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.Param"
+            }
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Prompt is the standing instructions for how the agent operates.\nComposed with AgentRun instructions at execution time.\n+optional"
+          },
+          "skillCards": {
+            "type": "array",
+            "description": "SkillCards references individual SkillCard CRs.\n+optional\n+listType=map\n+listMapKey=ref",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.AgentSkillCardRef"
+            }
+          },
+          "skillCollections": {
+            "type": "array",
+            "description": "SkillCollections references SkillCollection CRs.\n+optional\n+listType=map\n+listMapKey=ref",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.AgentSkillCollectionRef"
+            }
+          }
+        }
+      },
+      "v1alpha1.AgentStatus": {
+        "type": "object",
+        "properties": {
+          "conditions": {
+            "type": "array",
+            "description": "Conditions represent the latest available observations of the\nAgent's state.\n+optional\n+listType=map\n+listMapKey=type",
+            "items": {
+              "$ref": "#/components/schemas/v1.Condition"
+            }
+          },
+          "observedGeneration": {
+            "type": "integer",
+            "description": "ObservedGeneration is the most recent generation observed by the controller.\n+optional"
+          }
+        }
+      },
+      "v1alpha1.AgentWorkflowRunSpec": {
+        "type": "object",
+        "properties": {
+          "env": {
+            "type": "array",
+            "description": "Env is a list of additional environment variables to set across\nall stages. Passed through to each AgentRun's Sandbox unchanged.\n+optional",
+            "items": {
+              "$ref": "#/components/schemas/v1.EnvVar"
+            }
+          },
+          "envFrom": {
+            "type": "array",
+            "description": "EnvFrom is a list of sources to populate environment variables\nacross all stages. Passed through to each AgentRun's Sandbox.\n+optional",
+            "items": {
+              "$ref": "#/components/schemas/v1.EnvFromSource"
+            }
+          },
+          "fileMounts": {
+            "type": "array",
+            "description": "FileMounts attaches Secrets or ConfigMaps as read-only files across\nall stages. Passed through to each stage's AgentRun unchanged and\nvalidated there against the controller-managed mounts.\n+optional\n+listType=map\n+listMapKey=mountPath",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.FileMount"
+            }
+          },
+          "gateway": {
+            "type": "string",
+            "description": "Gateway selects the Gateway (provider/model combination) for all\nstages. Individual stages may override this selection in the future.\n+optional\n+kubebuilder:validation:MinLength=1"
+          },
+          "params": {
+            "type": "array",
+            "description": "Params supplies values for Agent parameters across all stages.\n+optional\n+listType=map\n+listMapKey=name",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.ParamValue"
+            }
+          },
+          "ttlSecondsAfterFinished": {
+            "type": "integer",
+            "description": "TTLSecondsAfterFinished limits the lifetime of an AgentWorkflowRun that\nhas reached a terminal phase (Succeeded or Failed), mirroring Job's\nttlSecondsAfterFinished. When set, the controller deletes the run this\nmany seconds after it finished — cascading to the child AgentRuns it\nowns via owner references — so terminal runs do not accumulate. Zero\ndeletes as soon as the run finishes. When unset, the run is kept until\ndeleted manually, unless the controller is configured with a default TTL.\n+optional\n+kubebuilder:validation:Minimum=0"
+          },
+          "workflowRef": {
+            "type": "string",
+            "description": "WorkflowRef is the name of the AgentWorkflow CR to execute.\n+kubebuilder:validation:MinLength=1"
+          }
+        }
+      },
+      "v1alpha1.AgentWorkflowRunStageStatus": {
+        "type": "object",
+        "properties": {
+          "agentRef": {
+            "type": "string",
+            "description": "AgentRef is the snapshotted Agent name for this stage.\n+optional"
+          },
+          "agentRunName": {
+            "type": "string",
+            "description": "AgentRunName is the name of the AgentRun CR created for this stage.\n+optional"
+          },
+          "execution": {
+            "type": "object",
+            "description": "Execution is the snapshotted stage execution override.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.ExecutionSpec"
+              }
+            ]
+          },
+          "instructions": {
+            "type": "string",
+            "description": "Instructions is the snapshotted stage instruction text.\n+optional"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name is the stage name, matching a stage in the AgentWorkflow."
+          },
+          "phase": {
+            "type": "object",
+            "description": "Phase is the current phase of this stage.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.AgentRunPhase"
+              }
+            ]
+          }
+        }
+      },
+      "v1alpha1.AgentWorkflowRunStatus": {
+        "type": "object",
+        "properties": {
+          "completionTime": {
+            "type": "string",
+            "description": "CompletionTime is the time the workflow run finished.\n+optional"
+          },
+          "conditions": {
+            "type": "array",
+            "description": "Conditions represent the latest available observations of the\nAgentWorkflowRun's state.\n+optional\n+listType=map\n+listMapKey=type",
+            "items": {
+              "$ref": "#/components/schemas/v1.Condition"
+            }
+          },
+          "currentStage": {
+            "type": "string",
+            "description": "CurrentStage is the name of the currently executing stage.\n+optional"
+          },
+          "guide": {
+            "type": "string",
+            "description": "Guide snapshots the AgentWorkflow guide at initialization time, so\nmid-run edits do not change it for stages still to run (#87).\n+optional"
+          },
+          "observedGeneration": {
+            "type": "integer",
+            "description": "ObservedGeneration is the most recent generation observed by the controller.\n+optional"
+          },
+          "params": {
+            "type": "array",
+            "description": "Params snapshots the AgentWorkflow's workflow-level parameter\ndeclarations at initialization time, so coercion of the run's\nsupplied values stays stable across a mid-run workflow edit (#87).\n+optional\n+listType=map\n+listMapKey=name",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.Param"
+            }
+          },
+          "phase": {
+            "type": "object",
+            "description": "Phase is the current phase of the overall workflow run.\n+kubebuilder:default=Pending\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.AgentRunPhase"
+              }
+            ]
+          },
+          "stages": {
+            "type": "array",
+            "description": "Stages tracks the status of each stage, and snapshots each stage's\ndefinition at initialization time (#87).\n+optional\n+listType=map\n+listMapKey=name",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.AgentWorkflowRunStageStatus"
+            }
+          },
+          "startTime": {
+            "type": "string",
+            "description": "StartTime is the time the workflow run started.\n+optional"
+          }
+        }
+      },
+      "v1alpha1.AgentWorkflowSpec": {
+        "type": "object",
+        "properties": {
+          "guide": {
+            "type": "string",
+            "description": "Guide is a high-level guide providing ambient context for all stages.\nWritten as a context file in the workspace so each agent understands\nwhere its work fits in the bigger picture.\n+optional"
+          },
+          "params": {
+            "type": "array",
+            "description": "Params declares workflow-level typed parameters. An\nAgentWorkflowRun supplies values; the controller renders them into\nthe workflow section of params.json and into $(workflow.<name>)\nreferences in the guide and stage instructions (ADR 0009).\n+optional\n+listType=map\n+listMapKey=name",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.Param"
+            }
+          },
+          "stages": {
+            "type": "array",
+            "description": "Stages is the ordered sequence of stages. Each stage references an\nAgent and carries instructions. Stages execute sequentially, sharing\nthe same target branch. Cross-stage continuity comes from committed\nhandoff files.\n+kubebuilder:validation:MinItems=1\n+listType=map\n+listMapKey=name",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.AgentWorkflowStage"
+            }
+          }
+        }
+      },
+      "v1alpha1.AgentWorkflowStage": {
+        "type": "object",
+        "properties": {
+          "agentRef": {
+            "type": "string",
+            "description": "AgentRef is the name of the Agent CR to execute for this stage.\n+kubebuilder:validation:MinLength=1"
+          },
+          "execution": {
+            "type": "object",
+            "description": "Execution overrides the stage Agent's default supervision mode and\nbudget limits. The AgentWorkflowRun controller resolves these\n(stage override, else Agent default) and stamps the result onto the\nstage's AgentRun (ADR 0018). Unset fields fall back to the Agent.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.ExecutionSpec"
+              }
+            ]
+          },
+          "instructions": {
+            "type": "string",
+            "description": "Instructions are task-specific instructions for this stage.\nComposed with the Agent's prompt at execution time. Supports\n$(agent.<name>) / $(workflow.<name>) substitution.\n+optional"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name is the stage name, unique within the workflow.\nMust be a valid Kubernetes label value (lowercase alphanumeric,\nhyphens, dots, max 63 chars) since it is used in labels on\nchild AgentRun resources.\n+kubebuilder:validation:MinLength=1\n+kubebuilder:validation:MaxLength=63\n+kubebuilder:validation:Pattern=`^[a-z0-9]([a-z0-9\\-\\.]*[a-z0-9])?$`"
+          }
+        }
+      },
+      "v1alpha1.AgentWorkflowStatus": {
+        "type": "object",
+        "properties": {
+          "conditions": {
+            "type": "array",
+            "description": "Conditions represent the latest available observations of the\nAgentWorkflow's state.\n+optional\n+listType=map\n+listMapKey=type",
+            "items": {
+              "$ref": "#/components/schemas/v1.Condition"
+            }
+          },
+          "observedGeneration": {
+            "type": "integer",
+            "description": "ObservedGeneration is the most recent generation observed by the controller.\n+optional"
+          }
+        }
+      },
+      "v1alpha1.ExecutionLimits": {
+        "type": "object",
+        "properties": {
+          "maxCost": {
+            "type": "string",
+            "description": "MaxCost is the maximum cumulative cost in USD before wind-down,\nas a decimal string (e.g. \"10.00\"). USD only: the enforcement\nthreshold must match the currency of reported usage, which is USD\nacross the supported runtimes. Reported cost may carry an ISO 4217\ncurrency; this threshold does not.\n+kubebuilder:validation:Pattern=`^[0-9]+(\\.[0-9]{1,2})?$`\n+optional"
+          },
+          "maxTurns": {
+            "type": "integer",
+            "description": "MaxTurns is the maximum number of turns before wind-down. The unit\nis runtime-defined (e.g. Goose counts turns without user input).\n+kubebuilder:validation:Minimum=1\n+optional"
+          }
+        }
+      },
+      "v1alpha1.ExecutionMode": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "approve"
+        ],
+        "x-enum-varnames": [
+          "ExecutionModeAuto",
+          "ExecutionModeApprove"
+        ]
+      },
+      "v1alpha1.ExecutionSpec": {
+        "type": "object",
+        "properties": {
+          "askUser": {
+            "type": "boolean",
+            "description": "AskUser gives the agent the ask_user tool: it may stop mid-turn and\nput a question to the viewers attached to the run (ADR 0017). An\nunanswered question fails the run — the harness never answers for\nthe human — so set this only for a run somebody will be watching.\nDefaults to false: a run nobody opted into supervising cannot be\nfailed by a question nobody saw.\n+optional"
+          },
+          "maxCost": {
+            "type": "string",
+            "description": "MaxCost is the maximum cumulative cost in USD before wind-down,\nas a decimal string (e.g. \"10.00\"). USD only: the enforcement\nthreshold must match the currency of reported usage, which is USD\nacross the supported runtimes. Reported cost may carry an ISO 4217\ncurrency; this threshold does not.\n+kubebuilder:validation:Pattern=`^[0-9]+(\\.[0-9]{1,2})?$`\n+optional"
+          },
+          "maxTurns": {
+            "type": "integer",
+            "description": "MaxTurns is the maximum number of turns before wind-down. The unit\nis runtime-defined (e.g. Goose counts turns without user input).\n+kubebuilder:validation:Minimum=1\n+optional"
+          },
+          "mode": {
+            "type": "object",
+            "description": "Mode is the supervision policy for tool calls. Defaults to auto.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.ExecutionMode"
+              }
+            ]
+          }
+        }
+      },
+      "v1alpha1.FileMount": {
+        "type": "object",
+        "properties": {
+          "configMapName": {
+            "type": "string",
+            "description": "ConfigMapName names a ConfigMap in the same namespace to mount.\nMutually exclusive with SecretName.\n+optional\n+kubebuilder:validation:MinLength=1"
+          },
+          "items": {
+            "type": "array",
+            "description": "Items selects and optionally renames individual keys from the\nsource object. When empty, every key is projected\nunder MountPath using the key as the filename.\n+optional",
+            "items": {
+              "$ref": "#/components/schemas/v1.KeyToPath"
+            }
+          },
+          "mountPath": {
+            "type": "string",
+            "description": "MountPath is the absolute path in the Sandbox container where the\ncontent is mounted. When SubPath is empty the whole object is\nmounted as a directory here (one file per key); when SubPath is set\nMountPath is the file path a single key lands at. Must not collide\nwith a reserved mount or overlap another mount after path cleaning.\nThe cleaned path is used in the Sandbox.\n+kubebuilder:validation:MinLength=1"
+          },
+          "secretName": {
+            "type": "string",
+            "description": "SecretName names a Secret in the same namespace to mount. Mutually\nexclusive with ConfigMapName.\n+optional\n+kubebuilder:validation:MinLength=1"
+          },
+          "subPath": {
+            "type": "string",
+            "description": "SubPath mounts a single key from the source object as a file at\nMountPath instead of mounting the whole object as a directory. Its\nvalue is a path in the projected volume: a key name by default, or\nan Items path when keys are selected or renamed. Projected directories\nmay also be mounted.\n+optional"
+          }
+        }
+      },
+      "v1alpha1.GatewayCredentialRef": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Key is the key within the Secret that contains the credential value.\nWhen set, the credential is a single value (e.g. a bearer token) and\nis injected into sandbox containers as KONVEYOR_LLM_API_KEY.\nWhen omitted, the credential spans multiple environment variables\n(e.g. AWS SigV4: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,\nAWS_REGION) and the whole Secret is exposed to the sandbox container\nvia envFrom, with the Secret's keys as the variable names.\n+kubebuilder:validation:MinLength=1\n+optional"
+          },
+          "secretName": {
+            "type": "string",
+            "description": "SecretName is the name of the Secret in the same namespace.\n+kubebuilder:validation:MinLength=1"
+          }
+        }
+      },
+      "v1alpha1.GatewayModel": {
+        "type": "object",
+        "properties": {
+          "contextWindow": {
+            "type": "integer",
+            "description": "ContextWindow is the maximum context window size in tokens.\nUsed to validate that an Agent's always-loaded rules fit within budget.\n+kubebuilder:validation:Minimum=1"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name is the model identifier (e.g. \"claude-sonnet-4-20250514\", \"gpt-4o\").\n+kubebuilder:validation:MinLength=1"
+          },
+          "tier": {
+            "type": "string",
+            "description": "Tier is an optional label for the model's capability tier\n(e.g. \"premium\", \"efficient\").\n+optional"
+          }
+        }
+      },
+      "v1alpha1.GatewaySpec": {
+        "type": "object",
+        "properties": {
+          "credentialRef": {
+            "type": "object",
+            "description": "CredentialRef references a Secret containing the API credential.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.GatewayCredentialRef"
+              }
+            ]
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "Endpoint is the base URL of the LLM service.\n+kubebuilder:validation:MinLength=1"
+          },
+          "model": {
+            "type": "object",
+            "description": "Model is the model served by this gateway. Each Gateway serves\nexactly one provider/model combination, mirroring the OpenShell\ngateway model where one gateway = one model.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.GatewayModel"
+              }
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "description": "Provider is the runtime provider identifier (e.g. \"anthropic\",\n\"openai\", \"gcp-vertex-ai\"). Injected as KONVEYOR_LLM_PROVIDER\nso the harness can map credentials to provider-specific env vars.\nThis is a pre-OpenShell shim — when OpenShell is integrated,\ninference.local eliminates the need for provider-specific\ncredential mapping and this field is removed.\n+kubebuilder:validation:MinLength=1"
+          }
+        }
+      },
+      "v1alpha1.GatewayStatus": {
+        "type": "object",
+        "properties": {
+          "conditions": {
+            "type": "array",
+            "description": "Conditions represent the latest available observations of the\nGateway's state.\n+optional\n+listType=map\n+listMapKey=type",
+            "items": {
+              "$ref": "#/components/schemas/v1.Condition"
+            }
+          },
+          "connectionVerified": {
+            "type": "boolean",
+            "description": "ConnectionVerified indicates whether the controller has successfully\nverified connectivity to the gateway endpoint.\n+optional"
+          },
+          "observedGeneration": {
+            "type": "integer",
+            "description": "ObservedGeneration is the most recent generation observed by the controller.\n+optional"
+          },
+          "verifiedCredentialHash": {
+            "type": "string",
+            "description": "VerifiedCredentialHash is a digest of the credential Secret's data as\nof the last settled verification. Rotating the credential does not\nbump the Gateway generation, so this is what tells the controller the\nverified result no longer describes the credential in the Secret.\n+optional"
+          }
+        }
+      },
+      "v1alpha1.GitConfig": {
+        "type": "object",
+        "properties": {
+          "userEmail": {
+            "type": "string",
+            "description": "UserEmail maps to git config user.email for the agent's commits.\nMust be a bare address (local@domain) with no angle brackets,\nwhitespace, or control characters — go-git wraps it in <> unescaped.\n+kubebuilder:validation:MaxLength=254\n+kubebuilder:validation:Pattern=`^[^\\x00-\\x20\\x7f<>@]+@[^\\x00-\\x20\\x7f<>@]+\\.[^\\x00-\\x20\\x7f<>@]+$`\n+optional"
+          },
+          "userName": {
+            "type": "string",
+            "description": "UserName maps to git config user.name for the agent's commits.\ngo-git does not escape the identity, so reject angle brackets and\ncontrol characters that would corrupt or forge the commit ident.\n+kubebuilder:validation:MaxLength=128\n+kubebuilder:validation:Pattern=`^[^\\x00-\\x1f\\x7f<>]+$`\n+optional"
+          }
+        }
+      },
+      "v1alpha1.Param": {
+        "type": "object",
+        "properties": {
+          "default": {
+            "type": "string",
+            "description": "Default is the default value if not supplied by a run.\n+optional"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description explains the purpose of the parameter.\n+optional"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name is the parameter name. Referenced in prompt text as\n$(agent.<name>) or $(workflow.<name>) and delivered in\nparams.json under the corresponding section.\n+kubebuilder:validation:MinLength=1\n+kubebuilder:validation:Pattern=`^[a-zA-Z_][a-zA-Z0-9_]*$`"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Required indicates whether the parameter must be supplied.\nA parameter with a default is never required.\n+optional"
+          },
+          "type": {
+            "type": "object",
+            "description": "Type is the parameter type. Controls JSON coercion in\nparams.json: number as a JSON number, boolean as a JSON boolean,\nstring as a JSON string.\n+kubebuilder:default=string\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.ParamType"
+              }
+            ]
+          }
+        }
+      },
+      "v1alpha1.ParamType": {
+        "type": "string",
+        "enum": [
+          "string",
+          "number",
+          "boolean"
+        ],
+        "x-enum-varnames": [
+          "ParamTypeString",
+          "ParamTypeNumber",
+          "ParamTypeBoolean"
+        ]
+      },
+      "v1alpha1.ParamValue": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name is the parameter name, matching an Agent param declaration.\n+kubebuilder:validation:MinLength=1"
+          },
+          "value": {
+            "type": "string",
+            "description": "Value is the parameter value."
+          }
+        }
+      },
+      "v1alpha1.SkillCardSpec": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Description is a short description of what the skill does.\n+optional"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "DisplayName is a human-readable name for the skill.\n+optional"
+          },
+          "image": {
+            "type": "string",
+            "description": "Image is an OCI image reference for a pre-built skill artifact.\n+optional"
+          },
+          "inline": {
+            "type": "string",
+            "description": "Inline is raw markdown content for the skill, delivered as a ConfigMap.\nA ConfigMap key cannot hold a path separator, so an inline skill is a\nsingle SKILL.md and cannot ship supporting files.\n+optional"
+          },
+          "ref": {
+            "type": "string",
+            "description": "Ref is the branch, tag or commit to check out from Source. Empty\nclones the default branch, which makes the run unreproducible, and the\nloader warns when it is unset.\nOnly meaningful with Source.\n+optional"
+          },
+          "source": {
+            "type": "string",
+            "description": "Source is a git URL. The skill loader clones it at pod start; nothing\nis built.\n+optional"
+          },
+          "subPath": {
+            "type": "string",
+            "description": "SubPath selects one skill from a source that holds several, naming its\ndirectory within the image or repository. A SkillCard is always one\nskill, so a source holding several without a SubPath is an error.\nOnly meaningful with Image or Source.\n+optional"
+          },
+          "tags": {
+            "type": "array",
+            "description": "Tags are labels for categorization and discovery.\n+optional\n+listType=set",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "object",
+            "description": "Type is this skill's load policy. Defaults to \"skill\".\n\nIt lives here rather than in SKILL.md: the Agent Skills spec's field set\nis closed, so declaring it in content would break the format (ADR 0015).\n+kubebuilder:default=skill\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.SkillCardType"
+              }
+            ]
+          },
+          "version": {
+            "type": "string",
+            "description": "Version is the semantic version of the skill.\n+optional"
+          }
+        }
+      },
+      "v1alpha1.SkillCardStatus": {
+        "type": "object",
+        "properties": {
+          "conditions": {
+            "type": "array",
+            "description": "Conditions represent the latest available observations of the SkillCard's state.\n+optional\n+listType=map\n+listMapKey=type",
+            "items": {
+              "$ref": "#/components/schemas/v1.Condition"
+            }
+          },
+          "deliveryMode": {
+            "type": "string",
+            "description": "DeliveryMode is how this skill reaches the pod, so that \"not resolved\nyet\" is distinguishable from \"resolved, just not to an image\".\n+kubebuilder:validation:Enum=image;inline;source\n+optional"
+          },
+          "observedGeneration": {
+            "type": "integer",
+            "description": "ObservedGeneration is the most recent generation observed by the controller.\n+optional"
+          },
+          "resolvedImage": {
+            "type": "string",
+            "description": "ResolvedImage is the OCI image reference for the resolved skill artifact.\nOnly an image source resolves to one; for inline and git it stays empty\nbecause there is no image, so read DeliveryMode rather than inferring\nfrom this being unset.\n+optional"
+          }
+        }
+      },
+      "v1alpha1.SkillCardType": {
+        "type": "string",
+        "enum": [
+          "skill",
+          "rule"
+        ],
+        "x-enum-varnames": [
+          "SkillCardTypeSkill",
+          "SkillCardTypeRule"
+        ]
+      },
+      "v1alpha1.SkillCollectionSkillRef": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "description": "Image is an OCI image reference for a pre-built skill artifact.\n+optional"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name is the local name for this skill within the collection.\n+kubebuilder:validation:MinLength=1"
+          },
+          "ref": {
+            "type": "string",
+            "description": "Ref is the branch, tag or commit to check out from Source. Empty\nclones the default branch, leaving the run unreproducible.\nOnly meaningful with Source.\n+optional"
+          },
+          "skillCardRef": {
+            "type": "string",
+            "description": "SkillCardRef is the name of a SkillCard CR in the same namespace.\n+optional"
+          },
+          "source": {
+            "type": "string",
+            "description": "Source is a git URL. The skill loader clones it at pod start.\n+optional"
+          },
+          "subPath": {
+            "type": "string",
+            "description": "SubPath selects one skill from a source holding several, naming its\ndirectory within the image or repository.\nOnly meaningful with Image or Source.\n+optional"
+          },
+          "type": {
+            "type": "object",
+            "description": "Type is the load policy for this entry's skill. Defaults to \"skill\".\nIgnored when SkillCardRef is set, since the card carries its own.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.SkillCardType"
+              }
+            ]
+          }
+        }
+      },
+      "v1alpha1.SkillCollectionSpec": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "description": "Image is an OCI image holding one or more skills. The controller\nenumerates it with a short-lived Job and creates a SkillCard per skill\nit finds, owned by this collection, so a user points at a source once\nrather than writing a card per skill.\n+optional"
+          },
+          "skills": {
+            "type": "array",
+            "description": "Skills is an explicit list, for grouping skills that already exist.\n\nMinItems, because the rule above is satisfied by a list that is present\nand empty: without it `skills: []` is admitted and the collection is\nsimply never Ready, where the field used to be rejected outright.\n+optional\n+kubebuilder:validation:MinItems=1\n+listType=map\n+listMapKey=name",
+            "items": {
+              "$ref": "#/components/schemas/v1alpha1.SkillCollectionSkillRef"
+            }
+          },
+          "type": {
+            "type": "object",
+            "description": "Type is the load policy applied to every skill enumerated from Image.\nDefaults to \"skill\". Per-skill policy within one image is not yet\nexpressible; see ADR 0015.\n+optional",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/v1alpha1.SkillCardType"
+              }
+            ]
+          },
+          "version": {
+            "type": "string",
+            "description": "Version is the semantic version of the collection.\n+optional"
+          }
+        }
+      },
+      "v1alpha1.SkillCollectionStatus": {
+        "type": "object",
+        "properties": {
+          "conditions": {
+            "type": "array",
+            "description": "Conditions represent the latest available observations of the\nSkillCollection's state.\n+optional\n+listType=map\n+listMapKey=type",
+            "items": {
+              "$ref": "#/components/schemas/v1.Condition"
+            }
+          },
+          "observedGeneration": {
+            "type": "integer",
+            "description": "ObservedGeneration is the most recent generation observed by the controller.\n+optional"
+          },
+          "resolvedSkills": {
+            "type": "array",
+            "description": "ResolvedSkills names the SkillCards this collection owns, whether\nenumerated from Image or listed explicitly.\n+optional\n+listType=set",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
