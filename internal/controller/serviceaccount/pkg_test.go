@@ -7,6 +7,7 @@ import (
 	"github.com/konveyor/tackle2-hub/internal/auth"
 	"github.com/konveyor/tackle2-hub/internal/database"
 	hubk8s "github.com/konveyor/tackle2-hub/internal/k8s"
+	k8sapi "github.com/konveyor/tackle2-hub/internal/k8s/api"
 	crd "github.com/konveyor/tackle2-hub/internal/k8s/api/tackle/v1alpha1"
 	"github.com/konveyor/tackle2-hub/internal/model"
 	"github.com/konveyor/tackle2-hub/shared/settings"
@@ -14,6 +15,7 @@ import (
 	core "k8s.io/api/core/v1"
 	meta "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/kubernetes/scheme"
 	k8s "sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 )
@@ -627,4 +629,16 @@ func TestOwnedBy(t *testing.T) {
 	ref.UID = types.UID("uid-other")
 	secret.OwnerReferences = []meta.OwnerReference{ref}
 	g.Expect(r.ownedBy(secret, p)).To(BeFalse())
+}
+
+// TestAdd tests adding the controller to the (fake) disconnected manager.
+func TestAdd(t *testing.T) {
+	r, g := setup(t)
+
+	err := k8sapi.AddToScheme(scheme.Scheme)
+	g.Expect(err).To(BeNil())
+	mgr, err := hubk8s.NewManager()
+	g.Expect(err).To(BeNil())
+	err = Add(mgr, r.DB)
+	g.Expect(err).To(BeNil())
 }

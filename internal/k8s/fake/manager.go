@@ -7,6 +7,7 @@ import (
 	"github.com/go-logr/logr"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/events"
 	"k8s.io/client-go/tools/record"
@@ -54,11 +55,17 @@ func (m *Manager) GetConfig() (cfg *rest.Config) {
 	return
 }
 
+// GetScheme returns the (global) scheme, as the real manager does by default.
+// Handlers resolve owner types using the scheme when they are built.
 func (m *Manager) GetScheme() (s *runtime.Scheme) {
+	s = scheme.Scheme
 	return
 }
 
+// GetRESTMapper returns an empty mapper. The fake manager delivers no events
+// so nothing is mapped, but a nil mapper would be dereferenced if one were.
 func (m *Manager) GetRESTMapper() (mapper meta.RESTMapper) {
+	mapper = meta.NewDefaultRESTMapper(nil)
 	return
 }
 
