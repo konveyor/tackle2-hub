@@ -3,6 +3,7 @@ package serviceaccount
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/konveyor/tackle2-hub/internal/auth"
 	"github.com/konveyor/tackle2-hub/internal/database"
@@ -273,7 +274,7 @@ func TestReconcileRejectedTwice(t *testing.T) {
 	for pass := 1; pass <= 2; pass++ {
 		result, err := r.Reconcile(context.TODO(), request)
 		g.Expect(err).To(BeNil(), "pass %d", pass)
-		g.Expect(result.RequeueAfter).To(Equal(Resync), "pass %d", pass)
+		g.Expect(result.RequeueAfter).To(Equal(RequeueAfter), "pass %d", pass)
 		found := &ServiceAccount{}
 		err = r.Client.Get(context.TODO(), request.NamespacedName, found)
 		g.Expect(err).To(BeNil())
@@ -728,4 +729,51 @@ func TestTokenReplaced(t *testing.T) {
 	secret, err = r.secret("discovery-token")
 	g.Expect(err).To(BeNil())
 	g.Expect(secret.Data[settings.EnvHubToken]).To(Equal([]byte(other.Secret)))
+}
+
+// TestTokenExpiring tests that a token that is expired or about to expire is
+// replaced rather than reported as granted (or adopted) until it is reaped.
+func TestTokenExpiring(t *testing.T) {
+	r, g := setup(t)
+
+	p := cr(100, "discovery.service")
+	p.Spec.TokenSecret = "discovery-token"
+	err := r.changed(p)
+	g.Expect(err).To(BeNil())
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	sa, err := auth.Idp().Cache().FindSaByName(p.Name)
+	g.Expect(err).To(BeNil())
+
+	for _, lifespan := range []time.Duration{-time.Minute, time.Minute} {
+		// The Secret holds a recorded token that is expired/expiring.
+		expiring, nErr := auth.Idp().NewToken(sa.Subject, lifespan)
+		g.Expect(nErr).To(BeNil())
+		secret, nErr := r.secret("discovery-token")
+		g.Expect(nErr).To(BeNil())
+		secret.Data[settings.EnvHubToken] = []byte(expiring.Secret)
+		nErr = r.Direct.Update(context.TODO(), secret)
+		g.Expect(nErr).To(BeNil())
+		p.Status.TokenID = expiring.ID
+
+		nErr = r.token(p)
+		g.Expect(nErr).To(BeNil())
+		secret, nErr = r.secret("discovery-token")
+		g.Expect(nErr).To(BeNil())
+		replaced := secret.Data[settings.EnvHubToken]
+		g.Expect(replaced).NotTo(Equal([]byte(expiring.Secret)))
+		token := r.tokenOf(secret)
+		g.Expect(token).NotTo(BeNil())
+		g.Expect(token.ID).To(Equal(p.Status.TokenID))
+	}
+
+	// A token with time remaining is not replaced.
+	secret, err := r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	issued := secret.Data[settings.EnvHubToken]
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	secret, err = r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	g.Expect(secret.Data[settings.EnvHubToken]).To(Equal(issued))
 }

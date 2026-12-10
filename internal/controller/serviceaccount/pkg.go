@@ -32,15 +32,30 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/source"
 )
 
+var (
+	Log      = logr2.WithName(Name)
+	Settings = &settings.Settings
+)
+
 const (
 	Name = "serviceAccount"
 	// Kind is the CR kind. Used to build the Secret owner reference.
 	Kind = "ServiceAccount"
-)
-
-var (
-	Log      = logr2.WithName(Name)
-	Settings = &settings.Settings
+	// RequeueAfter is the delay before a CR is reconciled again. Changes made
+	// using the API (token revoked, service account edited or deleted) and a
+	// token that has expired and been reaped raise no event for the CR, so they
+	// are repaired on the next pass. A deleted Secret is handled by the watch.
+	RequeueAfter = 10 * time.Minute
+	// ConflictRetry is the delay before reconciling again after the status
+	// update conflicted with a newer version of the CR.
+	ConflictRetry = time.Second
+	// RegrantPercent is the percentage of the (configured) token lifespan
+	// before expiration at which the token is granted again.
+	RegrantPercent = 10
+	// RegrantMax limits the time before expiration at which a token
+	// is granted again. Larger than RequeueAfter so a regular pass does so
+	// before the token expires.
+	RegrantMax = time.Hour
 )
 
 type ServiceAccount = crd.ServiceAccount
@@ -103,16 +118,6 @@ func Add(mgr manager.Manager, db *gorm.DB) (err error) {
 
 	return
 }
-
-// Resync is the interval between reconciles of a CR. Changes made using
-// the API (token revoked, service account edited or deleted) and a token
-// that has expired and been reaped raise no event for the CR, so they are
-// repaired on the next pass. A deleted Secret is handled by the watch.
-const Resync = 10 * time.Minute
-
-// ConflictRetry is the delay before reconciling again after the status
-// update conflicted with a newer version of the CR.
-const ConflictRetry = time.Second
 
 // Reconciler reconciles serviceAccount CRs.
 type Reconciler struct {
@@ -191,7 +196,7 @@ func (r Reconciler) Reconcile(ctx context.Context, request reconcile.Request) (r
 			return
 		}
 	}
-	result.RequeueAfter = Resync
+	result.RequeueAfter = RequeueAfter
 
 	return
 }
@@ -502,7 +507,10 @@ func (r *Reconciler) granted(p *ServiceAccount) (b bool, err error) {
 }
 
 // tokenOf returns the token contained by the Secret.
-// Returns nil when the Secret has no token or the token is not found.
+// Returns nil when the Secret has no token, the token is not found
+// or the token is expired or about to expire. The cache returns expired
+// tokens until they are reaped (an hour later), so without this an expired
+// token would be reported as granted while consumers are denied.
 func (r *Reconciler) tokenOf(secret *core.Secret) (m *auth.Token) {
 	b, found := secret.Data[settings.EnvHubToken]
 	if !found || len(b) == 0 {
@@ -512,7 +520,22 @@ func (r *Reconciler) tokenOf(secret *core.Secret) (m *auth.Token) {
 	if err != nil {
 		return
 	}
+	if time.Until(found2.Expiration) < r.regrant() {
+		return
+	}
 	m = found2
+	return
+}
+
+// regrant returns how long before expiration a token is granted again.
+// Larger than RequeueAfter so that the token is granted again by
+// a regular pass before it expires. Limited to a percentage of the
+// lifespan so a short lifespan is not granted again on every pass.
+func (r *Reconciler) regrant() (d time.Duration) {
+	d = Settings.APIKey.Lifespan * RegrantPercent / 100
+	if d > RegrantMax {
+		d = RegrantMax
+	}
 	return
 }
 
