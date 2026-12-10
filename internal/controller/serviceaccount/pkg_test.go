@@ -642,3 +642,90 @@ func TestAdd(t *testing.T) {
 	err = Add(mgr, r.DB)
 	g.Expect(err).To(BeNil())
 }
+
+// TestTokenStaleStatus tests that a pass reading a status that does not yet
+// include the token granted by the previous pass adopts it, rather than
+// replacing the Secret and minting a token that is never recorded.
+func TestTokenStaleStatus(t *testing.T) {
+	r, g := setup(t)
+
+	p := cr(100, "discovery.service")
+	p.Spec.TokenSecret = "discovery-token"
+	err := r.changed(p)
+	g.Expect(err).To(BeNil())
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	stale := p.Status
+
+	// A token is minted so the id of the next grant cannot be
+	// the (reused) id of the one revoked.
+	sa, err := auth.Idp().Cache().FindSaByName(p.Name)
+	g.Expect(err).To(BeNil())
+	_, err = auth.Idp().NewToken(sa.Subject, 0)
+	g.Expect(err).To(BeNil())
+
+	// Pass N: the Secret is deleted and granted again.
+	secret, err := r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	err = r.Direct.Delete(context.TODO(), secret)
+	g.Expect(err).To(BeNil())
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	granted := p.Status.TokenID
+	g.Expect(granted).NotTo(Equal(stale.TokenID))
+	secret, err = r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	issued := secret.Data[settings.EnvHubToken]
+	var count int64
+	err = r.DB.Model(&model.Token{}).Count(&count).Error
+	g.Expect(err).To(BeNil())
+
+	// Pass N+1: reads the stale status.
+	p.Status = stale
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	g.Expect(p.Status.TokenID).To(Equal(granted))
+	secret, err = r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	g.Expect(secret.Data[settings.EnvHubToken]).To(Equal(issued))
+	var after int64
+	err = r.DB.Model(&model.Token{}).Count(&after).Error
+	g.Expect(err).To(BeNil())
+	g.Expect(after).To(Equal(count))
+}
+
+// TestTokenReplaced tests that a Secret edited to hold another valid token
+// for the service account has that token recorded and the superseded token
+// revoked.
+func TestTokenReplaced(t *testing.T) {
+	r, g := setup(t)
+
+	p := cr(100, "discovery.service")
+	p.Spec.TokenSecret = "discovery-token"
+	err := r.changed(p)
+	g.Expect(err).To(BeNil())
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	superseded := p.Status.TokenID
+
+	sa, err := auth.Idp().Cache().FindSaByName(p.Name)
+	g.Expect(err).To(BeNil())
+	other, err := auth.Idp().NewToken(sa.Subject, 0)
+	g.Expect(err).To(BeNil())
+	secret, err := r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	secret.Data[settings.EnvHubToken] = []byte(other.Secret)
+	err = r.Direct.Update(context.TODO(), secret)
+	g.Expect(err).To(BeNil())
+
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	g.Expect(p.Status.TokenID).To(Equal(other.ID))
+	g.Expect(other.ID).NotTo(Equal(superseded))
+	m := &model.Token{}
+	err = r.DB.First(m, superseded).Error
+	g.Expect(err).NotTo(BeNil())
+	secret, err = r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	g.Expect(secret.Data[settings.EnvHubToken]).To(Equal([]byte(other.Secret)))
+}

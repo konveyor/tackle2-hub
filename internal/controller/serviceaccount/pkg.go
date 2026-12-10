@@ -423,6 +423,11 @@ func (r *Reconciler) discarded(p *ServiceAccount, reason string) {
 
 // reject records a (validation) reason the CR could not be reconciled.
 func (r *Reconciler) reject(reason string) {
+	for _, found := range r.errors {
+		if found == reason {
+			return
+		}
+	}
 	r.errors = append(r.errors, reason)
 }
 
@@ -453,13 +458,22 @@ func (r *Reconciler) token(p *ServiceAccount) (err error) {
 			err = nErr
 			return
 		}
-		if !granted {
-			err = r.revoke(p)
-			if err != nil {
-				return
-			}
-			err = r.grant(p)
+		if granted {
+			return
 		}
+		adopted, nErr := r.readopt(p)
+		if nErr != nil {
+			err = nErr
+			return
+		}
+		if adopted {
+			return
+		}
+		err = r.revoke(p)
+		if err != nil {
+			return
+		}
+		err = r.grant(p)
 	}
 	return
 }
@@ -499,6 +513,32 @@ func (r *Reconciler) tokenOf(secret *core.Secret) (m *auth.Token) {
 		return
 	}
 	m = found2
+	return
+}
+
+// readopt records the token contained by the declared Secret when it
+// differs from the recorded token. Returns true when adopted.
+// The recorded status may be stale: the CR is read from a cache that lags
+// the status update of the pass that created the Secret. Replacing a Secret
+// already holding a valid token would mint a token that is never recorded,
+// and so never revoked. The superseded token is revoked.
+func (r *Reconciler) readopt(p *ServiceAccount) (adopted bool, err error) {
+	sa, err := r.subject(p)
+	if err != nil || sa == nil {
+		return
+	}
+	superseded := p.Status.TokenID
+	adopted, err = r.adopt(p, sa)
+	if err != nil || !adopted {
+		return
+	}
+	if superseded == 0 || superseded == p.Status.TokenID {
+		return
+	}
+	rErr := auth.Idp().Revoke(superseded)
+	if rErr != nil && !errors.Is(rErr, gorm.ErrRecordNotFound) {
+		err = liberr.Wrap(rErr)
+	}
 	return
 }
 
