@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	pathlib "path"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -299,7 +300,11 @@ func (h *BucketOwner) bucketGet(ctx *gin.Context, id uint) {
 		_ = ctx.Error(result.Error)
 		return
 	}
-	path := pathlib.Join(m.Path, ctx.Param(Wildcard))
+	path, err := h.contentPath(ctx, m)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
 	st, err := os.Stat(path)
 	if os.IsNotExist(err) {
 		h.Status(ctx, http.StatusNotFound)
@@ -309,12 +314,12 @@ func (h *BucketOwner) bucketGet(ctx *gin.Context, id uint) {
 		filter := tar.NewFilter(path)
 		filter.Include(ctx.Query(Filter))
 		if h.Accepted(ctx, binding.MIMEHTML) {
-			h.getFile(ctx, m)
+			h.getFile(ctx, path)
 		} else {
 			h.getDir(ctx, path, filter)
 		}
 	} else {
-		h.getFile(ctx, m)
+		h.getFile(ctx, path)
 	}
 }
 
@@ -330,10 +335,15 @@ func (h *BucketOwner) bucketPut(ctx *gin.Context, id uint) {
 		_ = ctx.Error(result.Error)
 		return
 	}
+	path, err := h.contentPath(ctx, m)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
 	if ctx.Request.Header.Get(Directory) == DirectoryExpand {
-		err = h.putDir(ctx, pathlib.Join(m.Path, ctx.Param(Wildcard)))
+		err = h.putDir(ctx, path)
 	} else {
-		err = h.putFile(ctx, m)
+		err = h.putFile(ctx, path)
 	}
 	if err != nil {
 		_ = ctx.Error(err)
@@ -351,7 +361,12 @@ func (h *BucketOwner) bucketAppend(ctx *gin.Context, id uint) {
 		_ = ctx.Error(result.Error)
 		return
 	}
-	err := h.appendFile(ctx, m)
+	path, err := h.contentPath(ctx, m)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	err = h.appendFile(ctx, path)
 	if err != nil {
 		_ = ctx.Error(err)
 		return
@@ -367,14 +382,28 @@ func (h *BucketOwner) bucketDelete(ctx *gin.Context, id uint) {
 		_ = ctx.Error(result.Error)
 		return
 	}
-	rPath := ctx.Param(Wildcard)
-	path := pathlib.Join(m.Path, rPath)
-	err := nas.RmDir(path)
+	path, err := h.contentPath(ctx, m)
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	err = nas.RmDir(path)
 	if err != nil {
 		_ = ctx.Error(err)
 		return
 	}
 	h.Status(ctx, http.StatusNoContent)
+}
+
+// contentPath returns the path of the requested content in the bucket.
+// The wildcard must not resolve (for example, with `..`) outside the bucket.
+func (h *BucketOwner) contentPath(ctx *gin.Context, m *model.Bucket) (path string, err error) {
+	root := pathlib.Clean(m.Path)
+	path = pathlib.Join(root, ctx.Param(Wildcard))
+	if path != root && !strings.HasPrefix(path, root+"/") {
+		err = &BadRequestError{Reason: "path is outside the bucket."}
+	}
+	return
 }
 
 // putDir write a directory into bucket.
@@ -422,15 +451,12 @@ func (h *BucketOwner) getDir(ctx *gin.Context, input string, filter tar.Filter) 
 }
 
 // getFile reads a file from the bucket.
-func (h *BucketOwner) getFile(ctx *gin.Context, m *model.Bucket) {
-	rPath := ctx.Param(Wildcard)
-	path := pathlib.Join(m.Path, rPath)
+func (h *BucketOwner) getFile(ctx *gin.Context, path string) {
 	ctx.File(path)
 }
 
 // putFile writes a file to the bucket.
-func (h *BucketOwner) putFile(ctx *gin.Context, m *model.Bucket) (err error) {
-	path := pathlib.Join(m.Path, ctx.Param(Wildcard))
+func (h *BucketOwner) putFile(ctx *gin.Context, path string) (err error) {
 	input, err := ctx.FormFile(FileField)
 	if err != nil {
 		err = &BadRequestError{Reason: err.Error()}
@@ -466,8 +492,7 @@ func (h *BucketOwner) putFile(ctx *gin.Context, m *model.Bucket) (err error) {
 }
 
 // appendFile appends to a file in the bucket.
-func (h *BucketOwner) appendFile(ctx *gin.Context, m *model.Bucket) (err error) {
-	path := pathlib.Join(m.Path, ctx.Param(Wildcard))
+func (h *BucketOwner) appendFile(ctx *gin.Context, path string) (err error) {
 	st, err := os.Stat(path)
 	if err == nil && st.IsDir() {
 		err = &BadRequestError{Reason: "path is a directory."}
