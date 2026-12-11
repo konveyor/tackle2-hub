@@ -6,6 +6,7 @@ import (
 	"github.com/konveyor/tackle2-hub/internal/controller/client"
 	"github.com/konveyor/tackle2-hub/internal/controller/idp"
 	"github.com/konveyor/tackle2-hub/internal/controller/ldap"
+	"github.com/konveyor/tackle2-hub/internal/controller/serviceaccount"
 	"gorm.io/gorm"
 	k8slgr "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
@@ -34,6 +35,10 @@ func Add(mgr manager.Manager, db *gorm.DB) (err error) {
 		return
 	}
 	err = client.Add(mgr, db)
+	if err != nil {
+		return
+	}
+	err = serviceaccount.Add(mgr, db)
 	if err != nil {
 		return
 	}

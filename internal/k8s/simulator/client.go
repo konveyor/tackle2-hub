@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	crd "github.com/konveyor/tackle2-hub/internal/k8s/api/tackle/v1alpha1"
 	"github.com/konveyor/tackle2-hub/internal/k8s/seed"
 	core "k8s.io/api/core/v1"
 	k8serr "k8s.io/apimachinery/pkg/api/errors"
@@ -34,6 +35,19 @@ func New() *Client {
 	b := fake.NewClientBuilder()
 	fakeClient :=
 		b.WithScheme(seed.Scheme()).
+			// Built-in resources (eg: Pod) are registered by the
+			// builder. Without this, Status().Update() on a CR
+			// fails as (resource) not-found.
+			WithStatusSubresource(
+				&crd.Addon{},
+				&crd.Extension{},
+				&crd.IdentityProvider{},
+				&crd.IdpClient{},
+				&crd.LdapProvider{},
+				&crd.Schema{},
+				&crd.ServiceAccount{},
+				&crd.Tackle{},
+				&crd.Task{}).
 			WithObjects(seed.Resources()...).
 			Build()
 	return &Client{
