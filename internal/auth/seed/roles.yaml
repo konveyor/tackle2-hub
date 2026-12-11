@@ -65,6 +65,7 @@
       verbs:
         - delete
         - get
+        - patch
         - post
         - put
     - name: applications.analyses
@@ -194,6 +195,7 @@
       verbs:
         - delete
         - get
+        - patch
         - post
         - put
     - name: trackers
@@ -218,6 +220,7 @@
       verbs:
         - delete
         - get
+        - patch
         - post
         - put
     - name: rulesets
@@ -392,6 +395,7 @@
       verbs:
         - delete
         - get
+        - patch
         - post
         - put
     - name: trackers
