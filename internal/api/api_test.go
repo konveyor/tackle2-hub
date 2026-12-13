@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"github.com/konveyor/tackle2-hub/shared/api"
 	"github.com/onsi/gomega"
 	"gopkg.in/yaml.v2"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 func TestAccepted(t *testing.T) {
@@ -462,4 +464,31 @@ func TestValidateDocument(t *testing.T) {
 	})
 	g.Expect(errors.Is(err, &BadRequestError{})).To(gomega.BeTrue())
 	g.Expect(errors.Is(err, &jsd.NotFound{})).To(gomega.BeFalse())
+	// schema inventory cannot be listed.
+	RichContext(ctx).Client = &schemaListFailed{Client: simulator.New()}
+	err = h.Validate(ctx, &Resource{
+		Coordinates: &api.Document{
+			Schema: "cloudfoundry-coordinates",
+			Content: api.Map{
+				"organization": "org",
+				"space":        "space",
+				"name":         "app",
+			},
+		},
+	})
+	g.Expect(err).ToNot(gomega.BeNil())
+	g.Expect(errors.Is(err, &BadRequestError{})).To(gomega.BeFalse())
+	g.Expect(errors.Is(err, errSchemaList)).To(gomega.BeTrue())
+}
+
+var errSchemaList = errors.New("schema list failed")
+
+// schemaListFailed is a client that cannot list resources.
+type schemaListFailed struct {
+	*simulator.Client
+}
+
+func (c *schemaListFailed) List(context.Context, client.ObjectList, ...client.ListOption) (err error) {
+	err = errSchemaList
+	return
 }

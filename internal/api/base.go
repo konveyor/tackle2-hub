@@ -18,7 +18,9 @@ import (
 	"github.com/konveyor/tackle2-hub/internal/api/jsd"
 	"github.com/konveyor/tackle2-hub/internal/api/sort"
 	"github.com/konveyor/tackle2-hub/internal/auth"
+	jsdm "github.com/konveyor/tackle2-hub/internal/jsd"
 	"github.com/konveyor/tackle2-hub/internal/secret"
+	"github.com/santhosh-tekuri/jsonschema/v5"
 	"gopkg.in/yaml.v2"
 	"gorm.io/gorm"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -262,7 +264,13 @@ func (h *BaseHandler) Validate(ctx *gin.Context, r any) (err error) {
 	jsdValidator := jsd.New(rtx.Client)
 	err = jsdValidator.Validate(r)
 	if err != nil {
-		err = &BadRequestError{Reason: err.Error()}
+		// An unknown schema name or a document that does not match its
+		// schema is a client error. Other errors (e.g. the schema inventory
+		// cannot be listed) keep the server error handling.
+		var invalid *jsonschema.ValidationError
+		if errors.Is(err, &jsdm.NotFound{}) || errors.As(err, &invalid) {
+			err = &BadRequestError{Reason: err.Error()}
+		}
 	}
 	return
 }
