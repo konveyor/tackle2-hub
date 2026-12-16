@@ -537,6 +537,52 @@ func TestTokenForeignSecret(t *testing.T) {
 	g.Expect(found.Data[settings.EnvHubToken]).To(Equal([]byte("not-mine")))
 }
 
+// TestTokenRenamedForeignSecret tests that renaming the Secret to one
+// owned by another resource does not revoke the working token.
+func TestTokenRenamedForeignSecret(t *testing.T) {
+	r, g := setup(t)
+
+	p := cr(100, "discovery.service")
+	err := r.changed(p)
+	g.Expect(err).To(BeNil())
+	p.Spec.TokenSecret = "discovery-token"
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	granted := p.Status.TokenID
+	g.Expect(granted).NotTo(Equal(uint(0)))
+
+	foreign := &core.Secret{
+		ObjectMeta: meta.ObjectMeta{
+			Namespace: Settings.Namespace,
+			Name:      "other-token",
+			OwnerReferences: []meta.OwnerReference{
+				{
+					APIVersion: crd.SchemeGroupVersion.String(),
+					Kind:       Kind,
+					Name:       "other",
+					UID:        "uid-other",
+				},
+			},
+		},
+	}
+	err = r.Direct.Create(context.TODO(), foreign)
+	g.Expect(err).To(BeNil())
+
+	p.Spec.TokenSecret = "other-token"
+	err = r.token(p)
+	g.Expect(err).To(BeNil())
+	g.Expect(r.errors).NotTo(BeEmpty())
+
+	// The working token and Secret are intact.
+	g.Expect(p.Status.TokenID).To(Equal(granted))
+	g.Expect(p.Status.TokenSecret).To(Equal("discovery-token"))
+	_, err = r.secret("discovery-token")
+	g.Expect(err).To(BeNil())
+	m := &model.Token{}
+	err = r.DB.First(m, granted).Error
+	g.Expect(err).To(BeNil())
+}
+
 // TestStatusChanged tests detecting a (material) status change.
 func TestStatusChanged(t *testing.T) {
 	g := NewGomegaWithT(t)

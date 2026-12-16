@@ -42,6 +42,9 @@ type ServiceAccountSpec struct {
 	// TokenSecret is the name of the Secret created (in the hub namespace)
 	// to contain a generated API key token. The token is stored using the
 	// TOKEN key. When not specified, neither a token nor a Secret is generated.
+	// Must be a valid Secret name (DNS-1123 subdomain).
+	// +kubebuilder:validation:MaxLength=253
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$`
 	// +optional
 	TokenSecret string `json:"tokenSecret,omitempty"`
 }

@@ -452,6 +452,17 @@ func (r *Reconciler) token(p *ServiceAccount) (err error) {
 	case recorded == "":
 		err = r.grant(p)
 	case recorded != declared:
+		// The declared Secret is vetted before the working token is
+		// revoked so that a rejected name does not leave the consumer
+		// without a credential.
+		_, usable, nErr := r.usable(p)
+		if nErr != nil {
+			err = nErr
+			return
+		}
+		if !usable {
+			return
+		}
 		err = r.revoke(p)
 		if err != nil {
 			return
@@ -730,11 +741,28 @@ func (r *Reconciler) subject(p *ServiceAccount) (m *auth.ServiceAccount, err err
 
 // owned returns true when the declared Secret may be (re)created.
 // A Secret owned by another CR is reported and not replaced.
+// An existing Secret owned by the CR is deleted.
 func (r *Reconciler) owned(p *ServiceAccount) (b bool, err error) {
-	secret, err := r.secret(p.Spec.TokenSecret)
+	secret, b, err := r.usable(p)
+	if err != nil || !b || secret == nil {
+		return
+	}
+	err = r.delete(secret)
+	if err != nil {
+		b = false
+	}
+	return
+}
+
+// usable returns true when the declared Secret name may be used by the CR.
+// The name is usable when no Secret exists or the existing Secret is owned
+// by the CR. The existing (owned) Secret is returned. A Secret owned by
+// another resource is reported. Nothing is modified.
+func (r *Reconciler) usable(p *ServiceAccount) (secret *core.Secret, b bool, err error) {
+	found, err := r.secret(p.Spec.TokenSecret)
 	switch {
 	case err == nil:
-		if !r.ownedBy(secret, p) {
+		if !r.ownedBy(found, p) {
 			Log.Info(
 				"WARNING: secret owned by another resource. not replaced.",
 				"name",
@@ -742,10 +770,7 @@ func (r *Reconciler) owned(p *ServiceAccount) (b bool, err error) {
 			r.reject("secret (" + p.Spec.TokenSecret + ") owned by another resource")
 			return
 		}
-		err = r.delete(secret)
-		if err != nil {
-			return
-		}
+		secret = found
 	case k8serr.IsNotFound(err):
 		err = nil
 	default:
