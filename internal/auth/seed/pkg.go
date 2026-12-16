@@ -22,7 +22,8 @@ type User struct {
 	Roles    []string `yaml:"roles"`
 }
 
-// ServiceAccount used to read serviceaccounts.yaml.
+// ServiceAccount defines a desired service account.
+// Used to read serviceaccounts.yaml and to represent those defined by CR.
 type ServiceAccount struct {
 	ID          uint     `yaml:"id"`
 	Description string   `yaml:"description"`

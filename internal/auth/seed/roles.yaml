@@ -680,3 +680,26 @@
         - post
         - get
         - delete
+- role: agent
+  id: 101
+  resources:
+    - name: buckets
+      verbs:
+        - '*'
+    - name: applications
+      verbs:
+        - get
+    - name: applications.analyses
+      verbs:
+        - get
+        - post
+    - name: identities
+      verbs:
+        - get
+        - decrypt
+    - name: proxies
+      verbs:
+        - get
+    - name: tokens
+      verbs:
+        - post
