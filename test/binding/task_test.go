@@ -404,6 +404,19 @@ func TestTaskBucket(t *testing.T) {
 	g.Expect(err).To(BeNil())
 	g.Expect(content).To(Equal(testContent))
 
+	// PATCH: Append creates the file, then appends to it.
+	err = bucket.Append([]byte("line 1\n"), "appended/log.txt")
+	g.Expect(err).To(BeNil())
+	err = bucket.Append([]byte("line 2\n"), "appended/log.txt")
+	g.Expect(err).To(BeNil())
+	tmpAppended := "/tmp/test-task-bucket-appended.txt"
+	defer os.Remove(tmpAppended)
+	err = bucket.Get("appended/log.txt", tmpAppended)
+	g.Expect(err).To(BeNil())
+	content, err = os.ReadFile(tmpAppended)
+	g.Expect(err).To(BeNil())
+	g.Expect(string(content)).To(Equal("line 1\nline 2\n"))
+
 	// DELETE: Delete a file
 	err = bucket.Delete("test-file.txt")
 	g.Expect(err).To(BeNil())

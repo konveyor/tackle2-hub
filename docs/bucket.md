@@ -24,4 +24,7 @@ a static file website.
 as needed. When the file _isA_ directory, the client must upload a tarball and set the `X-Directory=Expand` header.
 The body must be a miltipart form with a field named `file`.
 
+**PATCH** appends to the file at the specified path. The file and intermediate directories are created
+as needed. The body must be a multipart form with a field named `file`.
+
 **DELETE** deletes the file/directory at the specified path (but not intermediate directories).

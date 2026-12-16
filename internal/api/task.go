@@ -48,6 +48,7 @@ func (h TaskHandler) AddRoutes(e *gin.Engine) {
 	routeGroup.GET(api.TaskBucketContentRoute, h.BucketGet)
 	routeGroup.POST(api.TaskBucketContentRoute, h.BucketPut)
 	routeGroup.PUT(api.TaskBucketContentRoute, h.BucketPut)
+	routeGroup.PATCH(api.TaskBucketContentRoute, h.BucketAppend)
 	routeGroup.DELETE(api.TaskBucketContentRoute, h.BucketDelete)
 	// Report
 	routeGroup = e.Group("/")
@@ -603,6 +604,32 @@ func (h TaskHandler) BucketPut(ctx *gin.Context) {
 	}
 
 	h.bucketPut(ctx, *m.BucketID)
+}
+
+// BucketAppend godoc
+// @summary Append to bucket content by ID and path.
+// @description Append the uploaded file to the file at path.
+// @description The file and intermediate directories are created as needed.
+// @tags tasks
+// @produce json
+// @success 204
+// @router /tasks/{id}/bucket/{wildcard} [patch]
+// @param id path int true "Task ID"
+// @param wildcard path string true "Content path"
+func (h TaskHandler) BucketAppend(ctx *gin.Context) {
+	m := &model.Task{}
+	id := h.pk(ctx)
+	err := h.DB(ctx).First(m, id).Error
+	if err != nil {
+		_ = ctx.Error(err)
+		return
+	}
+	if !m.HasBucket() {
+		h.Status(ctx, http.StatusNotFound)
+		return
+	}
+
+	h.bucketAppend(ctx, *m.BucketID)
 }
 
 // BucketDelete godoc

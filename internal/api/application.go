@@ -68,6 +68,7 @@ func (h ApplicationHandler) AddRoutes(e *gin.Engine) {
 	routeGroup.GET(api.AppBucketContentRoute, h.BucketGet)
 	routeGroup.POST(api.AppBucketContentRoute, h.BucketPut)
 	routeGroup.PUT(api.AppBucketContentRoute, h.BucketPut)
+	routeGroup.PATCH(api.AppBucketContentRoute, h.BucketAppend)
 	routeGroup.DELETE(api.AppBucketContentRoute, h.BucketDelete)
 	// Stakeholders
 	routeGroup = e.Group("/")
@@ -607,6 +608,32 @@ func (h ApplicationHandler) BucketPut(ctx *gin.Context) {
 	}
 
 	h.bucketPut(ctx, *m.BucketID)
+}
+
+// BucketAppend godoc
+// @summary Append to bucket content by ID and path.
+// @description Append the uploaded file to the file at path.
+// @description The file and intermediate directories are created as needed.
+// @tags applications
+// @produce json
+// @success 204
+// @router /applications/{id}/bucket/{wildcard} [patch]
+// @param id path int true "Application ID"
+// @param wildcard path string true "Content path"
+func (h ApplicationHandler) BucketAppend(ctx *gin.Context) {
+	m := &model.Application{}
+	id := h.pk(ctx)
+	result := h.DB(ctx).First(m, id)
+	if result.Error != nil {
+		_ = ctx.Error(result.Error)
+		return
+	}
+	if !m.HasBucket() {
+		h.Status(ctx, http.StatusNotFound)
+		return
+	}
+
+	h.bucketAppend(ctx, *m.BucketID)
 }
 
 // BucketDelete godoc

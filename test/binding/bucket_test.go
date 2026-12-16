@@ -188,6 +188,23 @@ func TestBucket(t *testing.T) {
 	downloadedFile3 := filepath.Join(downloadedDir, "subdir", "file3.txt")
 	g.Expect(assert.EqualFileContent(downloadedFile3, testFile3)).To(BeTrue())
 
+	// APPEND CONTENT: Append creates the file (and intermediate directories)
+	// then appends to it.
+	err = selected.Content.Append([]byte("line 1\n"), "appended/log.txt")
+	g.Expect(err).To(BeNil())
+	err = selected.Content.Append([]byte("line 2\n"), "appended/log.txt")
+	g.Expect(err).To(BeNil())
+	appended := filepath.Join(t.TempDir(), "appended.txt")
+	err = selected.Content.Get("appended/log.txt", appended)
+	g.Expect(err).To(BeNil())
+	content, err := os.ReadFile(appended)
+	g.Expect(err).To(BeNil())
+	g.Expect(string(content)).To(Equal("line 1\nline 2\n"))
+
+	// APPEND CONTENT: Appending to a directory is rejected.
+	err = selected.Content.Append([]byte("x"), "appended")
+	g.Expect(err).ToNot(BeNil())
+
 	// DELETE CONTENT: Remove a file from the bucket
 	err = selected.Content.Delete("uploaded-file1.txt")
 	g.Expect(err).To(BeNil())
