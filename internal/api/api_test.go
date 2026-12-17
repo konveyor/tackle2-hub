@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,8 +13,12 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/konveyor/tackle2-hub/internal/jsd"
+	"github.com/konveyor/tackle2-hub/internal/k8s/simulator"
+	"github.com/konveyor/tackle2-hub/shared/api"
 	"github.com/onsi/gomega"
 	"gopkg.in/yaml.v2"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 func TestAccepted(t *testing.T) {
@@ -415,4 +420,75 @@ func TestFactKeys(t *testing.T) {
 	ctx = keyContext(http.MethodPut, "analysis:", `{"a b":1}`)
 	h.FactReplace(ctx, FactKey("analysis:"))
 	g.Expect(keyRejected(ctx)).To(gomega.BeTrue())
+}
+
+func TestValidateDocument(t *testing.T) {
+	g := gomega.NewGomegaWithT(t)
+	namespace := Settings.Namespace
+	t.Cleanup(func() {
+		Settings.Namespace = namespace
+	})
+	Settings.Namespace = "konveyor-tackle"
+	type Resource struct {
+		Coordinates *api.Document
+	}
+	h := BaseHandler{}
+	ctx := &gin.Context{}
+	RichContext(ctx).Client = simulator.New()
+	// valid.
+	err := h.Validate(ctx, &Resource{
+		Coordinates: &api.Document{
+			Schema: "cloudfoundry-coordinates",
+			Content: api.Map{
+				"organization": "org",
+				"space":        "space",
+				"name":         "app",
+			},
+		},
+	})
+	g.Expect(err).To(gomega.BeNil())
+	// schema violation.
+	err = h.Validate(ctx, &Resource{
+		Coordinates: &api.Document{
+			Schema:  "cloudfoundry-coordinates",
+			Content: api.Map{"name": "app"},
+		},
+	})
+	g.Expect(errors.Is(err, &BadRequestError{})).To(gomega.BeTrue())
+	// unknown schema.
+	err = h.Validate(ctx, &Resource{
+		Coordinates: &api.Document{
+			Schema:  "unknown",
+			Content: api.Map{},
+		},
+	})
+	g.Expect(errors.Is(err, &BadRequestError{})).To(gomega.BeTrue())
+	g.Expect(errors.Is(err, &jsd.NotFound{})).To(gomega.BeFalse())
+	// schema inventory cannot be listed.
+	RichContext(ctx).Client = &schemaListFailed{Client: simulator.New()}
+	err = h.Validate(ctx, &Resource{
+		Coordinates: &api.Document{
+			Schema: "cloudfoundry-coordinates",
+			Content: api.Map{
+				"organization": "org",
+				"space":        "space",
+				"name":         "app",
+			},
+		},
+	})
+	g.Expect(err).ToNot(gomega.BeNil())
+	g.Expect(errors.Is(err, &BadRequestError{})).To(gomega.BeFalse())
+	g.Expect(errors.Is(err, errSchemaList)).To(gomega.BeTrue())
+}
+
+var errSchemaList = errors.New("schema list failed")
+
+// schemaListFailed is a client that cannot list resources.
+type schemaListFailed struct {
+	*simulator.Client
+}
+
+func (c *schemaListFailed) List(context.Context, client.ObjectList, ...client.ListOption) (err error) {
+	err = errSchemaList
+	return
 }
