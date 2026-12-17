@@ -3,6 +3,7 @@ package tasking
 import (
 	"context"
 
+	"github.com/konveyor/tackle2-hub/internal/auth"
 	"github.com/konveyor/tackle2-hub/internal/database"
 	"github.com/konveyor/tackle2-hub/internal/k8s/simulator"
 	"github.com/konveyor/tackle2-hub/internal/model"
@@ -28,9 +29,30 @@ func New(g *gomega.GomegaWithT) (ctx *Context) {
 		&model.File{},
 		&model.TagCategory{},
 		&model.Tag{},
+		// Auth models (seeded by Tenant.Seed/Builtin).
+		&auth.Role{},
+		&auth.User{},
+		&auth.Token{},
+		&auth.Grant{},
+		&auth.IdpClient{},
+		&auth.ServiceAccount{},
+		&auth.RsaKey{},
+		&auth.Identity{},
 	)
 	g.Expect(err).To(gomega.BeNil())
 	ctx.Client = simulator.New().Use(simulator.NewManager(0, 0))
+	// Seed the auth domain and provider (matches cmd/main.go) — task token creation requires it.
+	tenant := auth.NewTenant(db, ctx.Client)
+	tenant.Register("tasks")
+	tenant.Register("tasks.report")
+	loadErr := tenant.Load()
+	g.Expect(loadErr).To(gomega.BeNil())
+	seedErr := tenant.Seed()
+	g.Expect(seedErr).To(gomega.BeNil())
+	auth.SetDomain(tenant)
+	provider, err := auth.New(db, tenant)
+	g.Expect(err).To(gomega.BeNil())
+	auth.SetIdp(provider)
 	ctx.seed(g)
 	return
 }

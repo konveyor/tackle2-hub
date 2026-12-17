@@ -70,3 +70,11 @@ spec:
   dependencies:
     - language-discovery
   priority: 1
+---
+apiVersion: tackle.konveyor.io/v1alpha1
+kind: Task
+metadata:
+  name: analysis-dry-run
+  namespace: konveyor-tackle
+spec:
+  priority: 1

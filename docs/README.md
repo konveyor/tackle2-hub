@@ -16,6 +16,7 @@
  - reaping: [reaping.md](reaping.md)
  - questionnaire YAML: [questionnaire-yaml.md](questionnaire-yaml.md)
  - addons: [addon-guide.md](addon-guide.md)
+ - effective rules dry run: [dry-run.md](dry-run.md)
 
 ## Test coverage matrices
 

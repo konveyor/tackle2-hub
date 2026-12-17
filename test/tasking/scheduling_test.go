@@ -7,12 +7,14 @@ import (
 	"testing"
 	"time"
 
+	crd "github.com/konveyor/tackle2-hub/internal/k8s/api/tackle/v1alpha1"
 	"github.com/konveyor/tackle2-hub/internal/k8s/simulator"
 	"github.com/konveyor/tackle2-hub/internal/model"
 	"github.com/konveyor/tackle2-hub/internal/task"
 	"github.com/konveyor/tackle2-hub/shared/settings"
 	"github.com/onsi/gomega"
 	core "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -1997,4 +1999,51 @@ func TestZombiePodCleanup(t *testing.T) {
 	// - ensureTerminated() requires pod exec (remotecommand.NewSPDYExecutor)
 	// - ContainerKilled event is only added if exec succeeds
 	// - Cannot simulate persistent Running containers after task completion
+}
+
+// TestAnalysisDryRunTask verifies the analysis-dry-run Task and Addon CRs are seeded and matchable.
+func TestAnalysisDryRunTask(t *testing.T) {
+	g := gomega.NewGomegaWithT(t)
+
+	schemeClient := simulator.New()
+	taskCR := &crd.Task{}
+	err := schemeClient.Get(context.Background(), types.NamespacedName{Name: "analysis-dry-run", Namespace: "konveyor-tackle"}, taskCR)
+	g.Expect(err).To(gomega.BeNil())
+	g.Expect(taskCR.Spec.Priority).To(gomega.Equal(1))
+
+	addonCR := &crd.Addon{}
+	err = schemeClient.Get(context.Background(), types.NamespacedName{Name: "analysis-dry-run", Namespace: "konveyor-tackle"}, addonCR)
+	g.Expect(err).To(gomega.BeNil())
+	g.Expect(addonCR.Spec.Task).To(gomega.Equal("^(analysis-dry-run)$"))
+	g.Expect(addonCR.Spec.Container.Env).To(gomega.ContainElement(core.EnvVar{Name: "DRY_RUN", Value: "true"}))
+
+	ctx := New(g)
+
+	m := &model.Task{
+		Name:          "analysis-dry-run-task",
+		Kind:          "analysis-dry-run",
+		State:         task.Ready,
+		ApplicationID: &ctx.Application.ID,
+	}
+	err = ctx.DB.Create(m).Error
+	g.Expect(err).To(gomega.BeNil())
+
+	ctx.Manager = task.New(ctx.DB, ctx.Client)
+	_ = ctx.Manager.Reconcile(context.Background())
+
+	podList := &core.PodList{}
+	err = ctx.Client.List(context.Background(), podList, &client.ListOptions{
+		Namespace: settings.Settings.Hub.Namespace,
+	})
+	g.Expect(err).To(gomega.BeNil())
+	g.Expect(podList.Items).NotTo(gomega.BeEmpty())
+	pod := &podList.Items[0]
+	g.Expect(pod.Spec.Containers[0].Name).To(gomega.Equal("addon"))
+	addonEnv := map[string]string{}
+	for _, e := range pod.Spec.Containers[0].Env {
+		if e.Value != "" {
+			addonEnv[e.Name] = e.Value
+		}
+	}
+	g.Expect(addonEnv).To(gomega.HaveKeyWithValue("DRY_RUN", "true"))
 }
